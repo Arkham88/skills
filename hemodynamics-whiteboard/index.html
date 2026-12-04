@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hemodynamics Whiteboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning: warm, encouraging, a good teacher at a whiteboard
+   IDEA the whiteboard in a teaching room, circulation drawn in coloured dry-erase marker, numbers written where they live
+   PICTURE the two-pump loop (RV, lungs, LV, body) with live pressures, flow dashes and beating pumps
+   COLOUR white board, black ink; blue marker venous, red arterial, green flow, purple resistance, orange oxygen delivery
+   TYPE Kalam (marker handwriting) for board and headings + Nunito for controls and text
+   LAYOUT laptop: board left, controls right, note and goals below, three charts, then work and reference; phone: title, board, sticky readout, controls */
+:root{color-scheme:light dark;--bg:light-dark(#fbfcfa,#1b2025);--panel:light-dark(#ffffff,#222930);--ink:light-dark(#1f2328,#eef1f4);--mute:light-dark(#5b6570,#a9b3bc);--line:light-dark(#dde1e4,#38414a);--frame:light-dark(#c5cbd1,#47515a);--blue:light-dark(#1b5fd0,#7aaeff);--red:light-dark(#d4283a,#ff8a95);--green:light-dark(#0f8a55,#5ad99f);--purple:light-dark(#7238bb,#c8a4ff);--orange:light-dark(#cf6a06,#ffb867);--sticky:light-dark(#fff1a0,#4b4420);--sink:light-dark(#3a3310,#fff3c4);--lungA:light-dark(#dfe9ff,#28344d);--lungB:light-dark(#ffe1e5,#4a2b33)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3,.mk{font-family:Kalam,"Comic Sans MS",cursive;font-weight:700;line-height:1.05;letter-spacing:-.01em;margin:0}
+h1{font-size:clamp(34px,4.6vw,50px);text-wrap:balance}
+h2{font-size:28px}
+h3{font-size:22px}
+p{margin:0}
+button,select,input{font:inherit;color:inherit}
+.rim{height:12px;background:linear-gradient(var(--frame),color-mix(in srgb,var(--frame) 60%,var(--bg)));border-bottom:1px solid color-mix(in srgb,var(--frame) 70%,#000)}
+.wrap{max-width:1280px;margin:0 auto;padding:0 max(16px,3vw)}
+header.wrap{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:end;justify-content:space-between;padding-top:22px;padding-bottom:14px}
+.sub{color:var(--mute);margin-top:6px;max-width:60ch}
+.hctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.hctl label{font-weight:700;color:var(--mute);font-size:14px}
+select,.btn{min-height:44px;border:2px solid var(--ink);border-radius:12px 10px 13px 9px;background:var(--panel);padding:8px 14px;font-weight:700;cursor:pointer}
+select{padding-right:10px;max-width:260px}
+.btn:hover,select:hover{background:color-mix(in srgb,var(--blue) 8%,var(--panel))}
+.btn:focus-visible,select:focus-visible,input:focus-visible,.tab:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.btn.sm{min-height:40px;padding:6px 12px;font-size:14px;border-width:1.5px}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:18px;align-items:start}
+.card{background:var(--panel);border:2px solid var(--line);border-radius:18px 14px 20px 15px;padding:16px}
+.boardcard{padding:0;overflow:hidden;border-color:var(--frame)}
+.verdict{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline;padding:14px 18px 0}
+.verdict .mk{font-size:26px}
+#vText{color:var(--mute)}
+.fig{position:relative}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.board{height:clamp(440px,48vw,530px)}
+svg text{font-family:Kalam,"Comic Sans MS",cursive}
+.strip{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-top:2px dashed var(--line)}
+.strip div{padding:10px 12px;border-right:1px solid var(--line)}
+.strip div:last-child{border-right:0}
+.strip small{display:block;color:var(--mute);font-size:13px;line-height:1.2}
+.strip b{display:block;font-family:Kalam,cursive;font-size:28px;line-height:1.1;white-space:nowrap}
+.strip i{font-style:normal;font-size:13px;color:var(--mute);white-space:nowrap}
+.ok{color:var(--green)}.warn{color:var(--orange)}.bad{color:var(--red)}
+.side{position:sticky;top:12px;padding:0;overflow:hidden}
+.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-bottom:2px solid var(--line)}
+.tab{border:0;background:none;padding:12px 4px 10px;min-height:48px;font-family:Kalam,cursive;font-size:19px;font-weight:700;cursor:pointer;color:var(--mute);border-bottom:4px solid transparent;margin-bottom:-2px}
+.tab[aria-selected=true]{color:var(--c);border-bottom-color:var(--c)}
+.pane{padding:6px 16px 16px;max-height:calc(100svh - 120px);overflow:auto}
+.pane[hidden]{display:none}
+.pane p.hint{color:var(--mute);font-size:14px;margin:8px 0 4px}
+.ctl{padding:8px 0 0}
+.ctl-h{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.ctl label{font-weight:700;font-size:15px}
+.ctl output{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--c);font-size:15px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:40px;background:transparent;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:4px;background:linear-gradient(to right,var(--c) var(--p),var(--line) var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:var(--panel);border:5px solid var(--c);margin-top:-10px}
+input[type=range]::-moz-range-track{height:6px;border-radius:4px;background:var(--line)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:4px;background:var(--c)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--panel);border:5px solid var(--c)}
+.btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.row2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:18px;margin-top:18px}
+.note{background:var(--sticky);color:var(--sink);border:0;border-radius:4px 4px 18px 4px;box-shadow:0 2px 0 color-mix(in srgb,var(--sticky) 60%,#000);transform:rotate(-.4deg)}
+.note h3{margin-bottom:8px}
+.note .what{font-weight:700;margin-bottom:6px}
+.note ul{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:4px}
+.note li{font-variant-numeric:tabular-nums}
+.note .why{margin-top:10px;font-size:15px}
+.goals{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:6px}
+.goals li{display:flex;gap:10px;align-items:center;font-weight:700}
+.goals svg{flex:none}
+.goals .val{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--mute);font-weight:600;white-space:nowrap}
+.story{margin-top:8px}
+.try{margin:10px 0 0;padding-left:20px;color:var(--mute)}
+.try li{margin:3px 0}
+.done{margin-top:10px;font-family:Kalam,cursive;font-size:22px;color:var(--green)}
+.charts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:18px}
+.charts .card p{color:var(--mute);font-size:14px;margin-top:4px}
+.chart{height:270px;margin-top:8px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:18px}
+.eq{display:grid;gap:12px;margin-top:10px}
+.eq div{border-left:4px solid var(--c);padding:2px 0 2px 12px}
+.eq b{display:block;font-family:Kalam,cursive;font-size:19px}
+.eq code{font-family:inherit;font-variant-numeric:tabular-nums;color:var(--mute);font-size:15px;overflow-wrap:anywhere}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:700}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.up{color:var(--red);font-weight:800}.dn{color:var(--blue);font-weight:800}.nm{color:var(--mute)}
+details{margin-top:18px}
+.jump{display:flex;gap:8px;overflow-x:auto;padding:0 0 12px}
+.jump a{flex:none;color:var(--ink);text-decoration:none;font-weight:700;font-size:14px;border:1.5px solid var(--line);border-radius:999px;padding:8px 14px;min-height:40px;display:inline-flex;align-items:center}
+.jump a:hover{border-color:var(--ink)}
+section[id]{scroll-margin-top:70px}
+.sec{margin-top:18px}
+.ladder{display:grid;gap:0;margin-top:12px}
+.rung{display:grid;grid-template-columns:150px 170px minmax(0,1fr);gap:6px 18px;align-items:center;padding:12px 0;border-top:2px dashed var(--line)}
+.rung h3{color:var(--c)}
+.rung small{display:block;color:var(--mute);font-size:13px;font-family:Nunito,sans-serif;font-weight:600;margin-top:2px}
+.rung .big{font-family:Kalam,cursive;font-size:30px;line-height:1;white-space:nowrap}
+.rung .big i{font-style:normal;font-size:14px;color:var(--mute);font-family:Nunito,sans-serif}
+.meter{height:8px;border-radius:4px;background:var(--line);margin-top:8px;overflow:hidden}
+.meter span{display:block;height:100%;border-radius:4px;background:var(--c)}
+.rung p{font-size:15px}
+.kid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:22px;margin-top:10px}
+.kid ul,.ekgi ul{margin:8px 0 0;padding-left:20px}
+.kid li,.ekgi li{margin:4px 0}
+.kfig{height:290px}
+.kstat{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:6px}
+.kstat div small{display:block;color:var(--mute);font-size:13px}
+.kstat b{font-family:Kalam,cursive;font-size:28px;line-height:1.1;white-space:nowrap}
+.terr{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.terr button{min-height:44px;border:2px solid var(--line);border-radius:12px 10px 13px 9px;background:var(--panel);padding:6px 14px;font-weight:700;cursor:pointer}
+.terr button[aria-pressed=true]{border-color:var(--red);color:var(--red);background:color-mix(in srgb,var(--red) 7%,var(--panel))}
+.ekg{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:22px;margin-top:14px;align-items:start}
+.heartfig{aspect-ratio:520/500;max-width:620px;width:100%}
+.heartfig.is3d{aspect-ratio:1/1;max-width:640px}
+#h3d{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab;display:block}
+.cap3d{position:absolute;left:8px;top:6px;right:8px;font-weight:800;font-size:15px;pointer-events:none;line-height:1.3}
+.cap3d span{display:inline-block;padding:5px 12px;border-radius:999px;background:color-mix(in srgb,var(--panel) 88%,transparent);border:1.5px solid var(--line)}
+.views3d{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.views3d span{font-size:14px;color:var(--mute);font-weight:700;margin-right:4px}
+.lead{padding:0;cursor:pointer;font:inherit;color:inherit;text-align:left}
+.lead:hover{border-color:var(--ink)}
+.lead.on{box-shadow:0 0 0 3px var(--ink)}
+.lead:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.recip{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:22px;margin-top:22px;padding-top:18px;border-top:2px dashed var(--line)}
+.recip h3{color:var(--blue);margin-bottom:8px}
+.recip ul{margin:10px 0 0;padding-left:20px}.recip li{margin:5px 0}
+@keyframes glow{50%{opacity:.15}}
+.glow{animation:glow 1.6s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.glow{animation:none}}
+.strip2{height:92px;margin-top:6px;border:1.5px solid var(--line);border-radius:10px}
+.grid12{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
+.lead{position:relative;height:84px;border:2px solid var(--line);border-radius:10px;background:var(--panel)}
+.lead.el{border-color:var(--red)}.lead.rc{border-color:var(--blue)}
+.lead svg{position:absolute;inset:0;width:100%;height:100%}
+.ekgi h3{color:var(--red)}
+.ekgi dl{margin:10px 0 0;display:grid;gap:8px}
+.ekgi dt{font-weight:800;font-size:14px;color:var(--mute)}
+.ekgi dd{margin:0}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mute);margin-top:8px}
+.key b{display:inline-block;width:14px;height:14px;border-radius:4px;border:2.5px solid;vertical-align:-2px;margin-right:6px}
+.views{margin-top:16px}
+summary{cursor:pointer;font-family:Kalam,cursive;font-size:24px;font-weight:700;min-height:44px;padding-top:6px}
+.peek{display:none}
+footer{margin-top:28px;border-top:12px solid var(--frame);background:color-mix(in srgb,var(--frame) 30%,var(--bg))}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding-top:14px;padding-bottom:22px}
+footer p{color:var(--mute);font-size:14px;max-width:62ch}
+@keyframes beat{0%,55%,100%{transform:scale(1)}22%{transform:scale(var(--sq,.88))}}
+@keyframes flow{to{stroke-dashoffset:-48}}
+.pump{transform-box:fill-box;transform-origin:center;animation:beat var(--beat,.8s) ease-in-out infinite}
+.flow{stroke-dasharray:3 21;animation:flow var(--fd,1.2s) linear infinite}
+@media(prefers-reduced-motion:reduce){.pump,.flow{animation:none}}
+@media(max-width:1020px){.main{grid-template-columns:minmax(0,1fr)}.side{position:static}.pane{max-height:none}.charts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){.peek{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:2px solid var(--line);padding:6px max(16px,3vw)}.peek div{text-align:center}.peek small{display:block;font-size:13px;color:var(--mute);line-height:1.1}.peek b{font-family:Kalam,cursive;font-size:22px;line-height:1.1}}
+@media(max-width:760px){.rung{grid-template-columns:minmax(0,1fr) auto}.rung p{grid-column:1/-1}.kid,.ekg,.recip{grid-template-columns:minmax(0,1fr)}.grid12{grid-template-columns:repeat(3,minmax(0,1fr))}.row2,.two,.charts{grid-template-columns:minmax(0,1fr)}.strip{grid-template-columns:repeat(3,minmax(0,1fr))}.strip div:nth-child(3){border-right:0}.strip div:nth-child(-n+3){border-bottom:1px solid var(--line)}}
+@media(max-width:560px){.board{height:580px}.tab{font-size:16px}.hctl{width:100%}.hctl label{display:none}.hctl select{flex:1 1 100%;max-width:none}.hctl .btn{flex:1}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}}
+</style>
+</head>
+<body>
+<div class="rim"></div>
+<div class="peek" id="peek" aria-live="off"></div>
+<header class="wrap">
+  <div>
+    <h1>Hemodynamics Whiteboard</h1>
+    <p class="sub">Move a slider and watch cardiac output, pressures and oxygen delivery change on the board. A teaching model of one 75 kg adult (BSA 1.9 m²).</p>
+  </div>
+  <div class="hctl">
+    <label for="scn">Patient</label>
+    <select id="scn"></select>
+    <button class="btn" id="undo" type="button">Undo</button>
+    <button class="btn" id="reset" type="button">Reset patient</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <nav class="jump" aria-label="Sections"><a href="#board-sec">Board</a><a href="#head-to-toe">Head to toe</a><a href="#kidneys">Kidneys</a><a href="#ekg-leads">EKG leads</a><a href="#equations">Equations</a></nav>
+  <div class="main" id="board-sec">
+    <section class="card boardcard" aria-label="Circulation board">
+      <div class="verdict"><span class="mk" id="vName">Warm and dry</span><span id="vText">Perfusion looks adequate.</span></div>
+      <div class="fig board"><svg id="board" role="img" aria-label="Diagram of the circulation with live values"></svg></div>
+      <div class="strip" id="strip"></div>
+    </section>
+
+    <aside class="card side" aria-label="Controls">
+      <div class="tabs" role="tablist" id="tabs"></div>
+      <div id="panes"></div>
+    </aside>
+  </div>
+
+  <div class="row2">
+    <section class="card note" aria-live="polite">
+      <h3>What just happened</h3>
+      <div id="note"></div>
+    </section>
+    <section class="card">
+      <h3 id="gTitle">Goals</h3>
+      <p class="story" id="gStory"></p>
+      <ul class="goals" id="goals"></ul>
+      <div class="done" id="gDone" hidden>All goals met. Nicely done.</div>
+      <ul class="try" id="gTry"></ul>
+    </section>
+  </div>
+
+  <div class="charts">
+    <section class="card"><h3 style="color:var(--green)">Frank–Starling</h3><p>More filling stretches the heart and raises stroke volume, until the curve flattens.</p><div class="fig chart"><svg id="cStar" role="img" aria-label="Frank-Starling curve"></svg></div></section>
+    <section class="card"><h3 style="color:var(--purple)">Warm or cold, wet or dry</h3><p>Cardiac index against wedge pressure. The trail shows where you have been.</p><div class="fig chart"><svg id="cFor" role="img" aria-label="Cardiac index versus PCWP"></svg></div></section>
+    <section class="card"><h3 style="color:var(--red)">Oxygen curve</h3><p>Hemoglobin loads in the lungs (red dot) and unloads in the tissues (blue dot).</p><div class="fig chart"><svg id="cOdc" role="img" aria-label="Oxyhemoglobin dissociation curve"></svg></div></section>
+  </div>
+
+  <section class="card sec" id="head-to-toe">
+    <h2>Head to toe: does each organ get enough?</h2>
+    <p class="sub">The same heart, vessels and blood serve every organ, but each one cares about a different pressure. Follow this patient from brain to fingertips.</p>
+    <div class="ladder" id="ladder"></div>
+  </section>
+
+  <section class="card sec" id="kidneys">
+    <h2 style="color:var(--blue)">Perfusing the kidneys</h2>
+    <div class="kid">
+      <div>
+        <div class="kstat" id="kstat"></div>
+        <div class="fig kfig"><svg id="cKid" role="img" aria-label="Renal autoregulation curve"></svg></div>
+      </div>
+      <div>
+        <p>The kidneys get about 20% of cardiac output, far more than they need for oxygen, because they filter it. What drives filtration is the pressure across the kidney: <b>renal perfusion pressure = MAP − CVP</b>.</p>
+        <ul>
+          <li><b>Autoregulation.</b> Between a perfusion pressure of about 70 and 150 mmHg, the afferent arteriole tightens or relaxes to hold blood flow and filtration steady. Below the plateau, flow and urine fall with pressure. Chronic hypertension shifts the curve right, so these patients need a higher MAP.</li>
+          <li><b>Low flow (prerenal).</b> Bleeding, dehydration or a failing heart lowers MAP and CI. Renin, angiotensin II and ADH fire: the efferent arteriole tightens to protect filtration, and the kidney holds salt and water, so urine is scant and concentrated.</li>
+          <li><b>Congestion.</b> A high CVP is back-pressure. RV failure, fluid overload or tamponade shrinks MAP − CVP even when MAP looks fine. More fluid makes this worse.</li>
+          <li><b>Drugs.</b> Vasopressors that restore MAP usually improve urine in vasodilatory shock. NSAIDs (afferent) and ACE inhibitors or ARBs (efferent) remove the kidney's own defences.</li>
+          <li><b>Watch.</b> Urine at least 0.5 mL/kg/h, creatinine and the trend in MAP − CVP. A MAP of 65 is the usual floor.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="card sec" id="ekg-leads">
+    <h2 style="color:var(--red)">EKG leads: twelve views of one heart</h2>
+    <p class="sub">Each lead is a camera pointed at the heart from a different spot. Pick a wall to see which leads watch it, what an infarct there looks like, and what it does to the numbers above.</p>
+    <div class="terr" id="terr"></div>
+    <div class="ekg">
+      <div>
+        <div class="fig heartfig"><svg id="cor" viewBox="0 0 520 500" role="img" aria-label="Heart with coronary arteries and EKG lead positions"></svg><canvas id="h3d" role="img" aria-label="3D heart model with coronary arteries and EKG lead positions"></canvas><div class="cap3d" id="cap3d"></div></div>
+        <div class="views3d" id="views3d"><span>Turn to:</span><button class="btn sm" type="button" data-v="front">Front</button><button class="btn sm" type="button" data-v="left">Left side</button><button class="btn sm" type="button" data-v="below">Underneath</button><button class="btn sm" type="button" data-v="back">Back</button><button class="btn sm" type="button" data-v="auto">Follow leads</button></div>
+      </div>
+      <div class="ekgi" id="ekgi"></div>
+    </div>
+    <p style="margin-top:16px;font-weight:700" id="stripLab">Rhythm strip, lead II</p>
+    <div class="fig strip2"><svg id="rhythm" role="img" aria-label="Lead II rhythm strip at the patient's heart rate"></svg></div>
+    <p class="sub" style="margin-top:12px">Point at (or tap) any lead. The heart turns to show where that lead group looks in red, then flips to where the reciprocal leads look in blue.</p>
+    <div class="grid12" id="g12"></div>
+    <div class="key"><span><b style="border-color:var(--red)"></b>ST elevation: facing the injury</span><span><b style="border-color:var(--blue)"></b>ST depression: the reciprocal (mirror) view</span><span><b style="border-color:var(--orange);background:color-mix(in srgb,var(--orange) 35%,transparent)"></b>Culprit artery</span></div>
+    <div class="recip">
+      <div>
+        <h3>Reciprocal leads: the mirror image</h3>
+        <p>An injured wall pulls the ST segment up in the leads that face it. Leads on the <em>opposite</em> side see the same electrical event from behind, so it looks upside down: ST depression. Think of writing on a window: one person reads it normally, the person on the other side sees it reversed.</p>
+        <ul>
+          <li><b>It confirms the diagnosis.</b> Reciprocal depression makes a true STEMI far more likely. Pericarditis and early repolarisation raise ST segments widely with no mirror, except in aVR.</li>
+          <li><b>It can come first.</b> ST depression in aVL often shows up before inferior elevation is obvious.</li>
+          <li><b>It points to the artery.</b> Inferior elevation with III higher than II, plus depression in I and aVL, suggests the RCA.</li>
+          <li><b>Depression can be the infarct.</b> ST depression in V1–V3 alone is a posterior STEMI until proven otherwise: add V7–V9.</li>
+        </ul>
+      </div>
+      <div class="scroll">
+        <table><thead><tr><th>Elevation in</th><th>Mirror (depression) in</th></tr></thead><tbody>
+          <tr><td><b>II, III, aVF</b> (inferior)</td><td>I, aVL</td></tr>
+          <tr><td><b>I, aVL</b> (high lateral)</td><td>II, III, aVF, most of all III</td></tr>
+          <tr><td><b>V1–V4</b> (anterior)</td><td>II, III, aVF</td></tr>
+          <tr><td><b>V7–V9</b> (posterior)</td><td>V1–V3, with tall R waves</td></tr>
+          <tr><td><b>aVR</b> (± V1)</td><td>Most other leads, diffuse</td></tr>
+        </tbody></table>
+      </div>
+    </div>
+    <div class="views scroll">
+      <table><thead><tr><th>Leads</th><th>Look from</th><th>See</th><th>Usual artery</th></tr></thead><tbody>
+        <tr><td><b>II, III, aVF</b></td><td>Below (the feet)</td><td>Inferior wall</td><td>RCA, sometimes LCx</td></tr>
+        <tr><td><b>I, aVL, V5, V6</b></td><td>The left side</td><td>Lateral wall</td><td>LCx, diagonal of LAD</td></tr>
+        <tr><td><b>V1, V2</b></td><td>Front, right of sternum</td><td>Septum</td><td>LAD septal branches</td></tr>
+        <tr><td><b>V3, V4</b></td><td>Front, over the apex</td><td>Anterior wall</td><td>LAD</td></tr>
+        <tr><td><b>V1–V3 (mirror), V7–V9</b></td><td>Front looking through / the back</td><td>Posterior wall</td><td>LCx or RCA</td></tr>
+        <tr><td><b>V4R</b> (right-sided)</td><td>Right chest</td><td>Right ventricle</td><td>Proximal RCA</td></tr>
+        <tr><td><b>aVR</b></td><td>Right shoulder, into the cavity</td><td>Base of the heart, global view</td><td>Left main or 3-vessel disease</td></tr>
+      </tbody></table>
+      <p class="sub" style="margin-top:8px">Limb leads (I, II, III, aVR, aVL, aVF) view the heart top to bottom in the frontal plane; chest leads (V1–V6) view it front to back around the horizontal plane.</p>
+    </div>
+  </section>
+
+  <div class="two" id="equations">
+    <section class="card">
+      <h2>Show your work</h2>
+      <p class="sub">Every number on the board comes from these equations, filled in with this patient.</p>
+      <div class="eq" id="eq"></div>
+    </section>
+    <section class="card">
+      <h2>Reading shock patterns</h2>
+      <p class="sub">Classic directions of change. Real patients mix them.</p>
+      <div class="scroll" style="margin-top:10px">
+        <table id="pat"><thead><tr><th>Type</th><th>CI</th><th>PCWP</th><th>CVP</th><th>SVR</th><th>SvO₂</th></tr></thead><tbody></tbody></table>
+      </div>
+      <p class="sub" style="margin-top:12px">Load the matching patient from the list at the top to practise each one.</p>
+    </section>
+  </div>
+
+  <details>
+    <summary>Every number, with normal ranges</summary>
+    <div class="scroll"><table id="all"><thead><tr><th>Measure</th><th style="text-align:right">This patient</th><th style="text-align:right">Normal</th><th>Unit</th></tr></thead><tbody></tbody></table></div>
+  </details>
+</main>
+
+<footer>
+  <div class="wrap">
+    <svg width="230" height="34" viewBox="0 0 230 34" aria-hidden="true" id="tray"></svg>
+    <p>A simplified teaching model built on the same physiology as the ECMO Simulator: Fick oxygen balance, Hill-curve saturation, receptor-based drug effects and a baroreflex. Not for patient care.</p>
+  </div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const BSA=1.9,VO2I=130;
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,Number.isFinite(v)?v:a));
+const rd=(v,d=0)=>{const p=10**d;return Math.round(v*p)/p};
+const fx=(v,d=0)=>rd(v,d).toFixed(d);
+const hill=(x,k)=>{x=Math.max(0,+x||0);return x/(x+k)};
+const satOf=(p,p50)=>{p=Math.max(1,p);return 100*p**2.7/(p**2.7+p50**2.7)};
+const po2Of=(s,p50)=>{s=clamp(s,1,99.5);return p50*Math.pow(s/(100-s),1/2.7)};
+const clone=o=>JSON.parse(JSON.stringify(o));
+
+const DEF={hr:72,contr:1,rv:1,tamp:0,vol:1,hgb:14,svr:1100,pvr:1,lung:1,fio2:21,peep:5,mv:6,demand:1,hco3:24,norepi:0,vaso:0,epi:0,phenyl:0,dobut:0,milr:0,ntg:0,snp:0};
+
+function compute(s){
+  const ne=hill(s.norepi,.08),vp=hill(s.vaso,.025),ep=hill(s.epi,.07),ph=hill(s.phenyl,.7),db=hill(s.dobut,4),ml=hill(s.milr,.25),ng=hill(s.ntg,80),np=hill(s.snp,1);
+  const svrM=clamp(1+.78*ne+.66*vp+.92*ph+.30*ep-.30*db-.28*ml-.22*ng-.55*np,.3,2.8);const svr=clamp(s.svr*svrM,250,3600);
+  const ino=clamp(1+.16*ne+.72*ep+.82*db+.55*ml,.5,2.9);
+  const cEff=s.contr*ino;
+  const pe=Math.max(0,s.peep-5);
+  const peepPre=clamp(1-pe*(.012*(1.55-s.rv)+.02*Math.max(0,1-s.vol)),.55,1.04);
+  const volEff=s.vol*peepPre*(1-.16*ng-.08*np)*(1+.05*ne+.04*ph+.03*vp);
+  const pre=volEff*(1-.75*s.tamp);
+  const starling=Math.max(.05,(1-Math.exp(-2.2*(pre-.2)))/(1-Math.exp(-1.76)));
+  const after=clamp(1-Math.max(0,svr-1100)/4500*(1.7-.7*Math.min(cEff,1.4))+Math.max(0,1100-svr)/4500*.45,.4,1.25);
+  const lvFail=Math.max(0,1-s.contr*Math.sqrt(ino));
+  const pvr0=1.2*s.pvr*(1-.25*ml-.1*np-.05*ng)*(1+.8*(1-s.lung))*(1+.015*pe);
+  const hrDrug=4*ne-1.5*vp+25*ep-14*ph+12*db+7*ml;
+  let hr=s.hr,map=85,mpap=15,phv=7.4,pao2=95,cao2=18.5,o={};
+  for(let i=0;i<14;i++){
+    const reflex=clamp((85-map)*.4,-14,40);
+    const o2drive=Math.max(0,15-cao2)*1.8+(s.demand-1)*30;
+    const hrT=clamp(s.hr+hrDrug+reflex+o2drive,30,185);
+    hr=i?hr+(hrT-hr)*.5:hrT;
+    const fill=clamp(1-Math.max(0,hr-100)*.006,.5,1);
+    const rvAft=clamp(1-Math.max(0,mpap-22)*.016*(1.4-.4*s.rv),.35,1);
+    const rvF=clamp(s.rv*rvAft*(1+.15*ml),.25,1.3);
+    const rvC=rvF<1?Math.pow(rvF,.8):1+(rvF-1)*.15;
+    const sv=clamp(75*cEff*starling*after*fill*rvC,4,160);
+    const co=sv*hr/1000;
+    const pcwp=clamp(9+10*(volEff-1)+16*lvFail*volEff+Math.max(0,svr-1100)/220*Math.max(0,1.3-cEff)-7*Math.max(0,1-rvF)+13*s.tamp,2,40);
+    const pvr=pvr0*(1+Math.max(0,60-pao2)/60*.6);
+    mpap=mpap+(clamp(pcwp+co*pvr,6,80)-mpap)*.5;
+    const cvp=clamp(5+7*(volEff-1)+.25*pe+12*Math.max(0,1-rvF)+13*s.tamp+5*lvFail*volEff+.12*Math.max(0,mpap-25),0,30);
+    const mapT=clamp(co*svr/80+cvp,15,200);
+    map=i?map+(mapT-map)*.6:mapT;
+    const alv=clamp(.45+.55*s.lung,.2,1),coF=clamp(Math.pow(co/5.5,.25),.75,1.05);
+    const paco2=clamp(40*s.demand*6/(s.mv*alv*coF),15,130);
+    const lungEff=clamp(s.lung*(1+Math.min(10,pe)*.035*(1.2-s.lung)),.05,1.05);
+    const PAO2=s.fio2/100*713-paco2/.8;
+    pao2=clamp(Math.min(PAO2-4-6*(1-lungEff),480*lungEff*s.fio2/100),20,650);
+    const p50=26.8*Math.pow(10,.48*(7.4-phv));
+    const sat=satOf(pao2,p50);
+    cao2=1.34*s.hgb*sat/100+.003*pao2;
+    const ci=co/BSA,do2i=ci*cao2*10,vo2=VO2I*BSA*s.demand;
+    const svo2=clamp(100*(cao2-vo2/(co*10))/(1.34*s.hgb),5,95);
+    const lac=clamp(1+1.2*Math.max(0,(65-map)/18)+1.2*Math.max(0,(2.2-ci)/.7)+Math.max(0,(400-do2i)/120)+Math.max(0,(88-sat)/12)+.8*Math.max(0,(60-svo2)/12)+3*Math.max(0,s.demand-1.15)+.8*ep,.6,15);
+    const hco3=clamp(s.hco3-.85*Math.max(0,lac-1.2),5,40);
+    phv=clamp(6.1+Math.log10(hco3/(.03*paco2)),6.8,7.7);
+    const C=1.6*Math.pow(1100/svr,.3),pp=clamp(sv/C,8,90);
+    const pad=pcwp+.35*co*pvr+1,pas=Math.max(pad+6,3*mpap-2*pad);
+    o={hr,sv,co,ci,svi:sv/BSA,svr,map,sbp:map+2*pp/3,dbp:map-pp/3,pp,cvp,pcwp,mpap,pas,pad,pvr,pvrd:pvr*80,paco2,pao2,spo2:sat,p50,cao2,do2i,vo2,vo2i:vo2/BSA,o2er:vo2/(co*cao2*10),svo2,pvo2:po2Of(svo2,p50),lac,hco3,ph:phv,hgb:s.hgb,si:hr/(map+2*pp/3),cpo:map*co/451,volEff,fio2:s.fio2,rvF,pre,svrM};
+  }
+  const p=o,rpp=p.map-p.cvp;
+  const auto=rpp>=70?1:rpp>=50?.25+.75*(rpp-50)/20:Math.max(0,.25*(rpp-35)/15);
+  const cong=p.cvp>12?clamp(1-(p.cvp-12)*.05,.4,1):1;
+  const rf=rpp<50?.75*Math.max(0,rpp)/50:rpp<=70?.75+.25*(rpp-50)/20:rpp<=150?1:1+(rpp-150)*.008;
+  p.rpp=rpp;p.rbf=clamp(rf*clamp(p.ci/2.9,.6,1.1)*cong,0,1.2);
+  p.uo=clamp(1.1*auto*clamp(p.ci/2.5,.45,1.1)*cong*(p.volEff<.8?.5+.6*p.volEff:1),0,2);
+  p.cpp=p.map-10;p.copp=p.dbp-p.pcwp;p.rpp2=p.hr*p.sbp;p.pf=p.pao2/(p.fio2/100);
+  p.gut=clamp(100*p.ci/2.9*Math.min(1,1400/p.svr)*Math.min(1,p.map/65)/Math.max(1,p.svrM*.8),5,115);
+  p.crt=clamp(2+Math.max(0,2.5-p.ci)*1.6+Math.max(0,p.svr-1300)/500-Math.max(0,800-p.svr)/400,1,7);
+  return p;
+}
+
+function pattern(p){
+  if(p.ci<2.2&&p.pcwp>=16&&p.cvp>12&&Math.abs(p.cvp-p.pcwp)<5)return['Cold and wet, pressures equalising','Low output with CVP and PCWP converging: think tamponade.','bad'];
+  if(p.ci<2.2&&p.pcwp>18)return['Cold and wet','Low output with high filling pressures: a cardiogenic pattern.','bad'];
+  if(p.ci<2.2&&p.cvp>11&&p.pcwp<=15)return['Cold, right side backed up','High CVP, low PCWP, low output: RV failure or an obstruction like PE.','bad'];
+  if(p.ci<2.2)return['Cold and dry','Low output with low filling pressures: an empty tank, hypovolemia.','bad'];
+  if(p.svr<750&&p.map<65)return['Warm but hypotensive','High output into wide-open vessels: a distributive pattern, like sepsis.','bad'];
+  if(p.pcwp>18)return['Warm and wet','Output is fine but filling pressures are high: congestion.','warn'];
+  if(p.map<65)return['Warm, pressure low','Output is adequate but MAP is under 65.','warn'];
+  if(p.spo2<90)return['Perfused but hypoxemic','Circulation is holding; the lungs are the problem.','warn'];
+  if(p.svo2<60||p.lac>2)return['Warm, under-delivering','Delivery is not keeping up with demand: look at Hgb, SpO₂ and demand.','warn'];
+  if(p.map>110)return['Warm and hypertensive','High afterload: the LV is working hard.','warn'];
+  return['Warm and dry','Perfusion looks adequate.','ok'];
+}
+
+const GROUPS=[
+  {id:'heart',name:'Heart',c:'var(--red)'},
+  {id:'volume',name:'Volume',c:'var(--blue)'},
+  {id:'vessels',name:'Vessels',c:'var(--purple)'},
+  {id:'lungs',name:'Lungs',c:'var(--green)'},
+  {id:'drips',name:'Drips',c:'var(--orange)'}
+];
+const pct=v=>fx(v*100)+'%';
+const CTL=[
+  {k:'hr',g:'heart',l:'Heart rate set point',min:40,max:150,st:1,f:v=>fx(v)+' bpm',m:'Rate sets strokes per minute. CO = HR × SV, so output rises, until very fast rates cut filling time and stroke volume falls.'},
+  {k:'contr',g:'heart',l:'LV contractility',min:.2,max:1.6,st:.05,f:pct,m:'A stronger squeeze ejects more at the same filling. A weak LV cannot empty, so pressure backs up into the lungs and PCWP rises.'},
+  {k:'rv',g:'heart',l:'RV function',min:.3,max:1.3,st:.05,f:pct,m:'The RV pushes blood through the lungs. A failing RV backs up into the veins (CVP up) and underfills the LV (PCWP and SV down).'},
+  {k:'tamp',g:'heart',l:'Pericardial fluid',min:0,max:1,st:.05,f:pct,m:'Fluid around the heart squeezes it from outside. Filling is limited, so SV falls while CVP and PCWP climb toward the same number.'},
+  {k:'vol',g:'volume',l:'Circulating volume',min:.3,max:1.7,st:.05,f:pct,m:'Volume is preload. More filling stretches the heart and raises SV along the Starling curve, until it flattens and extra volume only raises filling pressures.'},
+  {k:'hgb',g:'volume',l:'Hemoglobin',min:4,max:18,st:.1,f:v=>fx(v,1)+' g/dL',m:'Hemoglobin carries almost all the oxygen. Less Hgb means lower CaO₂ and lower delivery, even with a perfect SpO₂.'},
+  {k:'svr',g:'vessels',l:'Arteriolar tone (SVR)',min:300,max:2600,st:10,f:v=>fx(v)+' dyn',m:'SVR is how tight the arterioles are. Tighter vessels raise MAP for the same output, but the LV has to push harder (afterload).'},
+  {k:'pvr',g:'vessels',l:'Lung vessel resistance',min:.5,max:6,st:.1,f:v=>fx(v,1)+'× normal',m:'PVR is resistance in the lung vessels. High PVR raises PA pressure and loads the RV, which can fail and underfill the LV.'},
+  {k:'demand',g:'vessels',l:'Tissue O₂ demand',min:.6,max:1.8,st:.05,f:pct,m:'Fever, sepsis, shivering and work of breathing raise VO₂. If delivery does not rise to match, tissues extract more and SvO₂ falls.'},
+  {k:'lung',g:'lungs',l:'Lung function',min:.1,max:1,st:.05,f:pct,m:'Sick lungs let blood pass alveoli without picking up oxygen (shunt). PaO₂ and SpO₂ fall, and extra FiO₂ helps less and less.'},
+  {k:'fio2',g:'lungs',l:'FiO₂',min:21,max:100,st:1,f:v=>fx(v)+'%',m:'More inspired oxygen raises alveolar PO₂. Big gains with mild lung disease, small gains when blood shunts past flooded alveoli.'},
+  {k:'peep',g:'lungs',l:'PEEP',min:0,max:20,st:1,f:v=>fx(v)+' cmH₂O',m:'PEEP holds alveoli open (better PaO₂) but raises chest pressure and lowers venous return, worst when the patient is dry or the RV is weak.'},
+  {k:'mv',g:'lungs',l:'Minute ventilation',min:2,max:20,st:.5,f:v=>fx(v,1)+' L/min',m:'Ventilation clears CO₂. Breathe more and PaCO₂ falls, pH rises. Hypoventilation also lowers alveolar O₂.'},
+  {k:'norepi',g:'drips',l:'Norepinephrine',min:0,max:.5,st:.01,f:v=>fx(v,2)+' mcg/kg/min',m:'Norepinephrine is mostly α1 with some β1. SVR and MAP rise; output stays about the same.'},
+  {k:'vaso',g:'drips',l:'Vasopressin',min:0,max:.06,st:.005,f:v=>fx(v,3)+' U/min',m:'Vasopressin acts on V1 receptors: pure vasoconstriction, no direct heart effect. It spares catecholamine dose in vasodilatory shock.'},
+  {k:'epi',g:'drips',l:'Epinephrine',min:0,max:.3,st:.01,f:v=>fx(v,2)+' mcg/kg/min',m:'Epinephrine is β1 (rate and squeeze) plus α1. CO and MAP rise; HR and lactate climb too (β2 drives lactate).'},
+  {k:'phenyl',g:'drips',l:'Phenylephrine',min:0,max:3,st:.1,f:v=>fx(v,1)+' mcg/kg/min',m:'Phenylephrine is pure α1. SVR and MAP rise, the baroreflex slows the heart, and a weak LV may lose output.'},
+  {k:'dobut',g:'drips',l:'Dobutamine',min:0,max:20,st:1,f:v=>fx(v)+' mcg/kg/min',m:'Dobutamine is a β1 inotrope with some β2 dilation. SV and CO rise, SVR drifts down, so MAP may not rise much.'},
+  {k:'milr',g:'drips',l:'Milrinone',min:0,max:.75,st:.025,f:v=>fx(v,3)+' mcg/kg/min',m:'Milrinone (PDE-3 inhibitor) is an inodilator: stronger squeeze plus dilation of systemic and lung vessels.'},
+  {k:'ntg',g:'drips',l:'Nitroglycerin',min:0,max:200,st:5,f:v=>fx(v)+' mcg/min',m:'Nitroglycerin is mainly a venodilator. Preload, PCWP and CVP fall; arteries dilate at higher doses.'},
+  {k:'snp',g:'drips',l:'Nitroprusside',min:0,max:3,st:.1,f:v=>fx(v,1)+' mcg/kg/min',m:'Nitroprusside dilates arteries and veins. Afterload drops sharply, which helps a hypertensive failing LV and hurts a hypotensive patient.'}
+];
+const CK=Object.fromEntries(CTL.map(c=>[c.k,c]));
+const ACTS={
+  volume:[
+    {id:'fluid',l:'Give 500 mL fluid',run:s=>{const v=s.vol;s.vol=clamp(v+.1,.3,1.7);s.hgb=rd(s.hgb*v/s.vol,1)},m:'Crystalloid adds preload but dilutes hemoglobin a little.'},
+    {id:'blood',l:'Give 1 unit blood',run:s=>{s.vol=clamp(s.vol+.05,.3,1.7);s.hgb=rd(clamp(s.hgb+1,4,18),1)},m:'Red cells add volume and oxygen-carrying capacity: about +1 g/dL Hgb per unit.'},
+    {id:'bleed',l:'Bleed 500 mL',run:s=>{s.vol=clamp(s.vol-.1,.3,1.7)},m:'Whole blood is lost, so Hgb does not change at first. It falls later as fluid shifts in or is given.'},
+    {id:'diurese',l:'Diurese 1 L',run:s=>{const v=s.vol;s.vol=clamp(v-.15,.3,1.7);s.hgb=rd(clamp(s.hgb*v/s.vol,4,18),1)},m:'Removing plasma water lowers preload and concentrates hemoglobin.'}
+  ],
+  drips:[{id:'stop',l:'Stop all drips',run:s=>{for(const c of CTL)if(c.g==='drips')s[c.k]=0},m:'All vasoactive drips off. The patient is back on their own tone and contractility.'}]
+};
+const HINT={heart:'The pumps. Rate, squeeze and anything that stops them filling.',volume:'Preload: what is in the tank, and what it carries.',vessels:'Afterload and the demand the body puts on the system.',lungs:'Where oxygen gets in and CO₂ gets out.',drips:'Doses are typical adult ranges. Effects follow receptor pharmacology.'};
+
+const GOAL={
+  map:{l:'MAP at least 65',v:p=>p.map>=65,s:p=>fx(p.map)+' mmHg'},
+  mapHi:{l:'MAP between 65 and 100',v:p=>p.map>=65&&p.map<=100,s:p=>fx(p.map)+' mmHg'},
+  ci:{l:'Cardiac index at least 2.2',v:p=>p.ci>=2.2,s:p=>fx(p.ci,1)+' L/min/m²'},
+  svo2:{l:'SvO₂ at least 65%',v:p=>p.svo2>=65,s:p=>fx(p.svo2)+'%'},
+  lac:{l:'Lactate under 2',v:p=>p.lac<2,s:p=>fx(p.lac,1)+' mmol/L'},
+  pcwp:{l:'PCWP 18 or less',v:p=>p.pcwp<=18,s:p=>fx(p.pcwp)+' mmHg'},
+  spo2:{l:'SpO₂ at least 92%',v:p=>p.spo2>=92,s:p=>fx(p.spo2)+'%'},
+  uo:{l:'Urine at least 0.5 mL/kg/h',v:p=>p.uo>=.5,s:p=>fx(p.uo,1)+' mL/kg/h'},
+  do2:{l:'DO₂I at least 450',v:p=>p.do2i>=450,s:p=>fx(p.do2i)+' mL/min/m²'}
+};
+const SCN=[
+  {id:'healthy',n:'Healthy adult at rest',set:{},g:['map','ci','svo2','spo2'],st:'A 75 kg adult sitting quietly. Every number is normal: use it as your reference, then break something.',t:['Raise heart rate past 130 and watch stroke volume shrink as filling time shortens.','Drop volume to 60% and follow CVP, PCWP and SV down the Starling curve.','Start phenylephrine: MAP climbs and the baroreflex slows the heart.']},
+  {id:'bleed',n:'Hemorrhagic shock',set:{vol:.45,hr:100,svr:1450,hgb:13},g:['map','ci','svo2','uo'],st:'Motorcycle crash, about 1.5 L of blood lost. Hgb is still near normal: it falls only after fluid shifts in.',t:['Give blood: it restores both volume and oxygen-carrying capacity.','Give crystalloid instead and watch Hgb dilute.','Try a vasopressor alone: MAP rises but CI and SvO₂ stay poor.']},
+  {id:'sepsis',n:'Septic shock',set:{svr:520,hr:100,vol:.85,contr:.9,demand:1.3,mv:9,lung:.85},g:['map','svo2','lac','uo'],st:'Pneumonia with fever. The vessels are wide open and output is high, yet the patient is hypotensive.',t:['Give 1 to 2 L of fluid first.','Then start norepinephrine, about 0.1 to 0.2, to restore SVR.','Add vasopressin as a second agent and compare.']},
+  {id:'cardio',n:'Cardiogenic shock',set:{contr:.42,vol:1.25,svr:1500,hr:98,lung:.75},g:['map','ci','pcwp','uo'],st:'Large anterior MI. The LV cannot empty, pressure backs into the lungs, and the body clamps its vessels to hold BP.',t:['Give fluid: PCWP rises and SV barely moves on the flat curve.','Start dobutamine or milrinone for squeeze.','Add norepinephrine if MAP is too low for an inodilator.']},
+  {id:'rvmi',n:'Inferior + RV infarct',set:{rv:.5,hr:52,vol:.95,contr:.9,svr:1300},g:['map','ci','uo'],st:'Right coronary occlusion: ST elevation in II, III, aVF and V4R. The RV is stunned and the AV node is ischemic, so the rate is slow.',t:['Give fluid: a stunned RV needs a higher filling pressure.','Pace the heart: raise the rate set point to about 80.','Still low? Add dobutamine to help the RV squeeze.','Then try nitroglycerin and watch preload and MAP fall: this is why nitrates are avoided.']},
+  {id:'pe',n:'Massive pulmonary embolism',set:{pvr:5,rv:.5,svr:1400,hr:105,lung:.7,fio2:40},g:['map','ci','svo2'],st:'Clot blocks the pulmonary arteries. The RV fails against high PVR and the LV is underfilled.',t:['Look at the gap between high CVP and low PCWP.','A small bolus may help; a large one overloads the RV.','Lower lung vessel resistance to simulate clot removal.']},
+  {id:'tamp',n:'Cardiac tamponade',set:{tamp:.7,hr:110,svr:1450},g:['map','ci','svo2'],st:'A pericardial effusion is squeezing the heart. CVP and PCWP rise toward the same number while SV falls.',t:['Fluid buys a little time by pushing back on the pericardium.','Draining is the treatment: slide pericardial fluid to zero.','Raise PEEP and watch venous return fall further.']},
+  {id:'ards',n:'ARDS on the ventilator',set:{lung:.16,fio2:60,peep:10,hr:95,mv:9,demand:1.1},g:['spo2','map','svo2'],st:'Bilateral lung injury. Oxygenation is the problem; circulation is mostly intact.',t:['Raise FiO₂: the gain is small because blood shunts past flooded alveoli.','Raise PEEP to recruit lung, then watch preload.','Raise Hgb or output to rescue SvO₂ when SpO₂ will not move.']},
+  {id:'anemia',n:'Severe anemia',set:{hgb:5.5,hr:85},g:['do2','svo2','lac'],st:'Slow GI bleed over weeks. Volume and SpO₂ are normal, but oxygen content is under half of normal.',t:['SpO₂ looks perfect: CaO₂ and DO₂I tell the real story.','Give red cells one unit at a time.','Raise FiO₂ to 100%: dissolved oxygen adds very little.']},
+  {id:'htn',n:'Hypertensive heart failure',set:{svr:2300,contr:.7,vol:1.2,hr:100,lung:.7},g:['mapHi','pcwp','ci','spo2'],st:'Flash pulmonary edema. A stiff, tired LV is pumping against very high afterload.',t:['Start nitroglycerin to drop preload and PCWP.','Add nitroprusside to unload afterload: SV rises as SVR falls.','Diurese to come down the Starling curve.']}
+];
+
+const KEY='hemo-wb-v1';
+let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+let scn=SCN.find(x=>x.id===saved?.scn)||SCN[0];
+let S=saved?.s?{...DEF,...saved.s}:{...DEF,...scn.set};
+let hist=[],trail=[],noteHTML='',pending=null,tab='heart';
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({scn:scn.id,s:S}))}catch(e){}};
+window.claude?.hot?.snapshot?.(()=>({scn:scn.id,s:S}));
+
+const $=id=>document.getElementById(id);
+const ns=(t,a,txt)=>`<${t} ${Object.entries(a).map(([k,v])=>`${k}="${v}"`).join(' ')}>${txt??''}</${t}>`;
+const col=n=>getComputedStyle(document.body).getPropertyValue(n).trim();
+
+/* ---------- board ---------- */
+const B=$('board');let G=null;
+function zig(x1,x2,y,a,n){let pts=[];for(let i=0;i<=n;i++){const x=x1+(x2-x1)*i/n;pts.push(`${rd(x,1)},${rd(y+(i===0||i===n?0:(i%2?-a:a)),1)}`)}return pts.join(' ')}
+function chev(x,y,dir,c){const d=7,m={up:[[-d,d],[0,0],[d,d]],down:[[-d,-d],[0,0],[d,-d]],left:[[d,-d],[0,0],[d,d]],right:[[-d,-d],[0,0],[-d,d]]}[dir];return `<polyline points="${m.map(([a,b])=>`${x+a},${y+b}`).join(' ')}" fill="none" stroke="${c}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`}
+function buildBoard(){
+  const W=B.clientWidth,H=B.clientHeight;if(!W||!H)return;
+  const n=W<560,x0=n?40:Math.max(60,W*.1),x1=W-x0,y0=62,y1=H-58,ym=(y0+y1)/2+6,cx=W/2,r=26,pr=n?24:30,zw=n?34:56,fk=n?13:15,fv=n?17:21;
+  G={W,H,n,x0,x1,y0,y1,ym,cx,r,pr,zw,fk,fv};
+  const blue=`M${cx},${y1} L${x0+r},${y1} Q${x0},${y1} ${x0},${y1-r} L${x0},${y0+r} Q${x0},${y0} ${x0+r},${y0} L${cx},${y0}`;
+  const red=`M${cx},${y0} L${x1-r},${y0} Q${x1},${y0} ${x1},${y0+r} L${x1},${y1-r} Q${x1},${y1} ${x1-r},${y1} L${cx},${y1}`;
+  const lx=x0+24,rx=x1-24,rA=y0+(ym-y0)*.5,rB=ym+(y1-ym)*.36,rC=ym+(y1-ym)*.7;
+  const pvx=(x0+r+cx-52)/2;
+  const lab=(id,x,y,a,c,k)=>`<text id="${id}" x="${x}" y="${y}" text-anchor="${a}" fill="${c}"><tspan font-size="${fk}" fill="var(--mute)">${k}</tspan><tspan dx="5" font-size="${fv}" font-weight="700"></tspan></text>`;
+  B.innerHTML=`
+  <defs><linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="var(--lungA)"/><stop offset="1" stop-color="var(--lungB)"/></linearGradient></defs>
+  <path id="pB" d="${blue}" fill="none" stroke="var(--blue)" stroke-linecap="round"/>
+  <path id="pR" d="${red}" fill="none" stroke="var(--red)" stroke-linecap="round"/>
+  <path class="flow" d="${blue}" fill="none" stroke="var(--panel)" stroke-width="3" stroke-linecap="round"/>
+  <path class="flow" d="${red}" fill="none" stroke="var(--panel)" stroke-width="3" stroke-linecap="round"/>
+  ${chev(x0,(ym+pr+y1-r)/2,'up','var(--blue)')}${chev(x1,(y0+r+ym-pr)/2,'down','var(--red)')}
+  ${chev((x0+r+cx-zw)/2,y1,'left','var(--blue)')}${chev((cx+zw+x1-r)/2,y1,'left','var(--red)')}
+  <rect x="${cx-zw-4}" y="${y1-16}" width="${2*zw+8}" height="32" fill="var(--panel)"/>
+  <polyline id="zS" fill="none" stroke="var(--purple)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="${pvx-20}" y="${y0-14}" width="40" height="28" fill="var(--panel)"/>
+  <polyline id="zP" fill="none" stroke="var(--purple)" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <g stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round" fill="url(#lg)">
+    <path d="M${cx},${y0-42} L${cx},${y0-16} M${cx},${y0-16} Q${cx-8},${y0-8} ${cx-14},${y0-4} M${cx},${y0-16} Q${cx+8},${y0-8} ${cx+14},${y0-4}" fill="none"/>
+    <path d="M${cx-8},${y0-22} C${cx-30},${y0-36} ${cx-52},${y0-4} ${cx-48},${y0+22} C${cx-44},${y0+38} ${cx-18},${y0+36} ${cx-10},${y0+26} C${cx-6},${y0+10} ${cx-6},${y0-8} ${cx-8},${y0-22}Z"/>
+    <path d="M${cx+8},${y0-22} C${cx+30},${y0-36} ${cx+52},${y0-4} ${cx+48},${y0+22} C${cx+44},${y0+38} ${cx+18},${y0+36} ${cx+10},${y0+26} C${cx+6},${y0+10} ${cx+6},${y0-8} ${cx+8},${y0-22}Z"/>
+  </g>
+  <g class="pump" id="pumpR"><circle cx="${x0}" cy="${ym}" r="${pr}" fill="var(--panel)" stroke="var(--blue)" stroke-width="4.5"/><text x="${x0}" y="${ym+7}" text-anchor="middle" font-size="${n?18:21}" font-weight="700" fill="var(--blue)">RV</text></g>
+  <g class="pump" id="pumpL"><circle cx="${x1}" cy="${ym}" r="${pr}" fill="var(--panel)" stroke="var(--red)" stroke-width="4.5"/><text x="${x1}" y="${ym+7}" text-anchor="middle" font-size="${n?18:21}" font-weight="700" fill="var(--red)">LV</text></g>
+  <text id="tPVR" x="${pvx}" y="${y0+30}" text-anchor="middle" font-size="${fk}" fill="var(--purple)" font-weight="700"></text>
+  <text id="tL1" x="${cx}" y="${y0+58}" text-anchor="middle" font-size="${fk+2}" fill="var(--ink)"></text>
+  <text id="tL2" x="${cx}" y="${y0+78}" text-anchor="middle" font-size="${fk}" fill="var(--mute)"></text>
+  ${lab('tPA',lx,rA,'start','var(--blue)','PA')}
+  ${lab('tCVP',lx,rB,'start','var(--blue)','CVP')}
+  ${lab('tSv',lx,rC,'start','var(--blue)','SvO₂')}
+  ${lab('tPCW',rx,rA,'end','var(--red)','PCWP')}
+  ${lab('tBP',rx,rB,'end','var(--red)','BP')}
+  ${lab('tSp',rx,rC,'end','var(--red)','SpO₂')}
+  <text id="tCO" x="${cx}" y="${ym-2}" text-anchor="middle" font-size="${n?32:44}" font-weight="700" fill="var(--green)"></text>
+  <text id="tHS" x="${cx}" y="${ym+26}" text-anchor="middle" font-size="${fk+2}" fill="var(--ink)"></text>
+  <text id="tCI" x="${cx}" y="${ym+48}" text-anchor="middle" font-size="${fk+1}" fill="var(--mute)"></text>
+  <text id="tSVR" x="${cx}" y="${y1-24}" text-anchor="middle" font-size="${fk+1}" font-weight="700" fill="var(--purple)"></text>
+  <text id="tVO2" x="${cx}" y="${y1+36}" text-anchor="middle" font-size="${fk}" fill="var(--mute)"></text>
+  <text x="${x0-4}" y="${y1+36}" text-anchor="start" font-size="${fk}" fill="var(--blue)">veins</text>
+  <text x="${x1+4}" y="${y1+36}" text-anchor="end" font-size="${fk}" fill="var(--red)">arteries</text>`;
+  updBoard(compute(S));
+}
+const setV=(id,v)=>{const t=$(id);if(t)t.lastElementChild.textContent=v};
+const setT=(id,v)=>{const t=$(id);if(t)t.textContent=v};
+function updBoard(p){
+  if(!G)return;const {cx,zw,y0,y1,x0,r}=G;
+  const w=rd(clamp(10*p.volEff,4,15),1);$('pB').setAttribute('stroke-width',w);$('pR').setAttribute('stroke-width',w);
+  $('zS').setAttribute('points',zig(cx-zw,cx+zw,y1,clamp(p.svr/1100*8,2.5,20),10));
+  const pvx=(x0+r+cx-52)/2;$('zP').setAttribute('points',zig(pvx-16,pvx+16,y0,clamp(p.pvr/1.2*4,1.5,13),6));
+  setT('tPVR','PVR '+fx(p.pvr,1)+' WU');
+  setT('tL1','FiO₂ '+fx(p.fio2)+'%  →  PaO₂ '+fx(p.pao2));
+  setT('tL2','PaCO₂ '+fx(p.paco2)+' mmHg');
+  setV('tPA',fx(p.pas)+'/'+fx(p.pad)+' ('+fx(p.mpap)+')');
+  setV('tCVP',fx(p.cvp));setV('tSv',fx(p.svo2)+'%');
+  setV('tPCW',fx(p.pcwp));setV('tBP',fx(p.sbp)+'/'+fx(p.dbp)+' ('+fx(p.map)+')');setV('tSp',fx(p.spo2)+'%');
+  setT('tCO','CO '+fx(p.co,1)+' L/min');
+  setT('tHS','HR '+fx(p.hr)+' × SV '+fx(p.sv)+' mL');
+  setT('tCI','CI '+fx(p.ci,1)+' L/min/m²');
+  setT('tSVR','SVR '+fx(p.svr));
+  setT('tVO2','body uses '+fx(p.vo2)+' mL O₂/min');
+  const sq=clamp(1-.16*p.sv/75,.72,.97);
+  for(const id of['pumpR','pumpL']){const g=$(id);g.style.setProperty('--beat',rd(60/p.hr,3)+'s');g.style.setProperty('--sq',rd(id==='pumpR'?1-(1-sq)*p.rvF:sq,3))}
+  B.style.setProperty('--fd',rd(clamp(6.5/p.co,.35,6),2)+'s');
+}
+const roB=new ResizeObserver(()=>buildBoard());roB.observe(B);
+
+/* ---------- strip + peek ---------- */
+const tone=(v,lo,hi,blo,bhi)=>v<blo||v>bhi?'bad':v<lo||v>hi?'warn':'ok';
+function updStrip(p){
+  const cells=[
+    ['Lactate',fx(p.lac,1),'mmol/L',tone(p.lac,0,2,0,4)],
+    ['DO₂ index',fx(p.do2i),'mL/min/m²',tone(p.do2i,500,650,330,900)],
+    ['O₂ extraction',fx(p.o2er*100)+'%','normal 22–30',tone(p.o2er,.2,.32,.1,.5)],
+    ['pH',fx(p.ph,2),'HCO₃ '+fx(p.hco3),tone(p.ph,7.35,7.45,7.2,7.55)],
+    ['Hemoglobin',fx(p.hgb,1),'g/dL',tone(p.hgb,12,17,7,20)],
+    ['Shock index',fx(p.si,2),'HR ÷ SBP',tone(p.si,.4,.8,0,1)]
+  ];
+  $('strip').innerHTML=cells.map(([a,b,c,t])=>`<div><small>${a}</small><b class="${t}">${b}</b><i>${c}</i></div>`).join('');
+  $('peek').innerHTML=[['MAP',fx(p.map),tone(p.map,65,105,55,130)],['CI',fx(p.ci,1),tone(p.ci,2.5,4.2,2,6)],['SpO₂',fx(p.spo2)+'%',tone(p.spo2,94,101,88,101)],['SvO₂',fx(p.svo2)+'%',tone(p.svo2,65,80,55,90)]].map(([a,b,t])=>`<div><small>${a}</small><b class="${t}">${b}</b></div>`).join('');
+  const [n,d,t]=pattern(p);const v=$('vName');v.textContent=n;v.className='mk '+t;$('vText').textContent=d;
+}
+
+/* ---------- controls ---------- */
+function buildCtl(){
+  $('tabs').innerHTML=GROUPS.map(g=>`<button class="tab" role="tab" id="tab-${g.id}" aria-controls="pane-${g.id}" data-g="${g.id}" style="--c:${g.c}">${g.name}</button>`).join('');
+  $('panes').innerHTML=GROUPS.map(g=>`<div class="pane" role="tabpanel" id="pane-${g.id}" aria-labelledby="tab-${g.id}" style="--c:${g.c}"><p class="hint">${HINT[g.id]}</p>${CTL.filter(c=>c.g===g.id).map(c=>`<div class="ctl"><div class="ctl-h"><label for="in-${c.k}">${c.l}</label><output id="out-${c.k}" for="in-${c.k}"></output></div><input type="range" id="in-${c.k}" data-k="${c.k}" min="${c.min}" max="${c.max}" step="${c.st}"></div>`).join('')}${ACTS[g.id]?`<div class="btns">${ACTS[g.id].map(a=>`<button class="btn sm" type="button" data-a="${a.id}" data-g="${g.id}">${a.l}</button>`).join('')}</div>`:''}</div>`).join('');
+  setTab(tab);
+}
+function setTab(id){tab=id;for(const g of GROUPS){$('tab-'+g.id).setAttribute('aria-selected',g.id===id);$('pane-'+g.id).hidden=g.id!==id}}
+function syncCtl(){for(const c of CTL){const el=$('in-'+c.k);el.value=S[c.k];el.style.setProperty('--p',rd((S[c.k]-c.min)/(c.max-c.min)*100,1)+'%');$('out-'+c.k).textContent=c.f(S[c.k])}}
+
+/* ---------- note ---------- */
+const DK=[['map','MAP',0,'mmHg',8],['hr','HR',0,'bpm',8],['sv','SV',0,'mL',8],['co','CO',1,'L/min',.6],['svr','SVR',0,'',120],['cvp','CVP',0,'mmHg',2],['pcwp','PCWP',0,'mmHg',2],['mpap','mean PA',0,'mmHg',3],['spo2','SpO₂',0,'%',1.5],['pao2','PaO₂',0,'mmHg',10],['paco2','PaCO₂',0,'mmHg',3],['svo2','SvO₂',0,'%',3],['do2i','DO₂I',0,'',40],['lac','Lactate',1,'mmol/L',.4]];
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function makeNote(what,mech,before,after,key){
+  const a=compute(before),b=compute(after);
+  const ch=DK.map(([k,l,d,u,sc])=>({l,d,u,a:a[k],b:b[k],z:Math.abs(b[k]-a[k])/sc})).filter(x=>x.z>=.35).sort((x,y)=>y.z-x.z).slice(0,6);
+  let h=`<p class="what">${esc(what)}</p><p>${esc(mech)}</p>`;
+  h+=ch.length?`<ul>${ch.map(x=>`<li><span class="${x.b>x.a?'up':'dn'}">${x.b>x.a?'▲':'▼'}</span> ${x.l} ${fx(x.a,x.d)} → <b>${fx(x.b,x.d)}</b> ${x.u}</li>`).join('')}</ul>`:'<p class="why">Nothing on the board moved much: this patient is not limited by that variable right now.</p>';
+  const chrono=['hr','epi','dobut','milr','norepi','vaso','phenyl','demand','hgb'];
+  if(Math.abs(b.hr-a.hr)>=3&&!chrono.includes(key))h+=`<p class="why">Heart rate moved without a rate drug: that is the baroreflex answering the change in MAP.</p>`;
+  if(b.pcwp>18&&a.pcwp<=18)h+=`<p class="why">PCWP just crossed 18: fluid is starting to leak into the lungs.</p>`;
+  noteHTML=h;$('note').innerHTML=h;
+}
+function introNote(){noteHTML=`<p class="what">${esc(scn.n)}</p><p>Change anything on the right. This note will explain what moved and why.</p>`;$('note').innerHTML=noteHTML}
+
+/* ---------- goals ---------- */
+const tick=ok=>ok?`<svg width="24" height="24" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="none" stroke="var(--green)" stroke-width="2.5"/><path d="M6 12.5l4 4 8-9" fill="none" stroke="var(--green)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`:`<svg width="24" height="24" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="none" stroke="var(--mute)" stroke-width="2.5"/></svg>`;
+function updGoals(p){
+  $('gTitle').textContent=scn.n;$('gStory').textContent=scn.st;
+  let all=true;$('goals').innerHTML=scn.g.map(k=>{const g=GOAL[k],ok=g.v(p);all=all&&ok;return `<li>${tick(ok)}<span>${g.l}</span><span class="val">${g.s(p)}</span></li>`}).join('');
+  $('gDone').hidden=!all||scn.id==='healthy';
+  $('gTry').innerHTML=scn.t.map(t=>`<li>${esc(t)}</li>`).join('');
+}
+
+/* ---------- charts ---------- */
+function axes(W,H,m,xr,yr,xt,yt,xl,yl){
+  const sx=v=>m.l+(v-xr[0])/(xr[1]-xr[0])*(W-m.l-m.r),sy=v=>H-m.b-(v-yr[0])/(yr[1]-yr[0])*(H-m.t-m.b);
+  const sk=W<330?2:1;let s=`<g font-size="13" fill="var(--mute)" font-family="Nunito,sans-serif">`;
+  xt.forEach((v,i)=>{if(i%sk)return;s+=`<line x1="${sx(v)}" x2="${sx(v)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--line)"/><text x="${sx(v)}" y="${H-m.b+17}" text-anchor="middle">${v}</text>`});
+  yt.forEach(v=>{s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${sy(v)}" y2="${sy(v)}" stroke="var(--line)"/><text x="${m.l-6}" y="${sy(v)+4}" text-anchor="end">${v}</text>`});
+  s+=`<text x="${(m.l+W-m.r)/2}" y="${H-4}" text-anchor="middle">${xl}</text><text x="12" y="${(m.t+H-m.b)/2}" text-anchor="middle" transform="rotate(-90 12 ${(m.t+H-m.b)/2})">${yl}</text></g>`;
+  return {sx,sy,s};
+}
+const M={l:46,r:14,t:12,b:44};
+function poly(pts,sx,sy){return pts.map(([x,y])=>`${rd(sx(x),1)},${rd(sy(y),1)}`).join(' ')}
+function drawStar(p){
+  const s=$('cStar'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const sweep=base=>{const out=[];for(let v=.3;v<=1.71;v+=.05){const q=compute({...base,vol:v});out.push([q.pcwp,q.sv])}return out};
+  const mine=sweep(S),norm=sweep({...DEF});
+  const A=axes(W,H,M,[0,40],[0,120],[0,10,20,30,40],[0,40,80,120],'PCWP, mmHg','Stroke volume, mL');
+  const last=mine[mine.length-1];
+  s.innerHTML=A.s+`<polyline points="${poly(norm,A.sx,A.sy)}" fill="none" stroke="var(--mute)" stroke-width="2" stroke-dasharray="5 5"/>
+  <polyline points="${poly(mine,A.sx,A.sy)}" fill="none" stroke="var(--green)" stroke-width="4" stroke-linecap="round"/>
+  <text x="${W-M.r-4}" y="${A.sy(norm[norm.length-1][1])-8}" text-anchor="end" font-size="15" fill="var(--mute)">normal heart</text>
+  <text x="${clamp(A.sx(last[0]),M.l+80,W-M.r-4)}" y="${clamp(A.sy(last[1])+(last[1]>norm[norm.length-1][1]-12&&last[1]<norm[norm.length-1][1]+12?22:-8),M.t+14,H-M.b-6)}" text-anchor="end" font-size="15" fill="var(--green)" font-weight="700">this heart</text>
+  <circle cx="${A.sx(clamp(p.pcwp,0,40))}" cy="${A.sy(clamp(p.sv,0,120))}" r="8" fill="var(--panel)" stroke="var(--green)" stroke-width="4"/>`;
+}
+function drawFor(p){
+  const s=$('cFor'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const A=axes(W,H,M,[0,40],[0,5],[0,10,20,30,40],[0,1,2,3,4,5],'PCWP, mmHg','Cardiac index');
+  const qx=A.sx(18),qy=A.sy(2.2),q=(x,y,a,t,c)=>`<text x="${x}" y="${y}" text-anchor="${a}" font-size="16" fill="${c}" font-weight="700">${t}</text>`;
+  const pts=[...trail,[p.pcwp,p.ci]].map(([x,y])=>[clamp(x,0,40),clamp(y,0,5)]);
+  s.innerHTML=A.s+`<line x1="${qx}" x2="${qx}" y1="${M.t}" y2="${H-M.b}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="6 5"/><line x1="${M.l}" x2="${W-M.r}" y1="${qy}" y2="${qy}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="6 5"/>
+  ${q(M.l+8,M.t+18,'start','Warm, dry','var(--green)')}${q(W-M.r-6,M.t+18,'end','Warm, wet','var(--orange)')}${q(M.l+8,H-M.b-8,'start','Cold, dry','var(--blue)')}${q(W-M.r-6,H-M.b-8,'end','Cold, wet','var(--red)')}
+  <polyline points="${poly(pts,A.sx,A.sy)}" fill="none" stroke="var(--purple)" stroke-width="2.5" stroke-dasharray="2 6" stroke-linecap="round"/>
+  ${pts.slice(0,-1).map(([x,y])=>`<circle cx="${A.sx(x)}" cy="${A.sy(y)}" r="3.5" fill="var(--purple)" opacity=".5"/>`).join('')}
+  <circle cx="${A.sx(pts[pts.length-1][0])}" cy="${A.sy(pts[pts.length-1][1])}" r="8" fill="var(--panel)" stroke="var(--purple)" stroke-width="4"/>`;
+}
+function drawOdc(p){
+  const s=$('cOdc'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const A=axes(W,H,M,[0,120],[0,100],[0,20,40,60,80,100,120],[0,25,50,75,100],'PO₂, mmHg','Saturation, %');
+  const cur=[],nor=[];for(let x=1;x<=120;x+=2){cur.push([x,satOf(x,p.p50)]);nor.push([x,satOf(x,26.8)])}
+  const ax=Math.min(p.pao2,120),vx=clamp(p.pvo2,0,120);
+  const shift=Math.abs(p.p50-26.8)>=1;
+  s.innerHTML=A.s+(shift?`<polyline points="${poly(nor,A.sx,A.sy)}" fill="none" stroke="var(--mute)" stroke-width="2" stroke-dasharray="5 5"/>`:'')+
+  `<polyline points="${poly(cur,A.sx,A.sy)}" fill="none" stroke="var(--ink)" stroke-width="3.5"/>
+  <line x1="${A.sx(vx)}" y1="${A.sy(p.svo2)}" x2="${A.sx(ax)}" y2="${A.sy(p.spo2)}" stroke="var(--orange)" stroke-width="2.5" stroke-dasharray="4 4"/>
+  <circle cx="${A.sx(vx)}" cy="${A.sy(p.svo2)}" r="7" fill="var(--blue)"/><circle cx="${A.sx(ax)}" cy="${A.sy(p.spo2)}" r="7" fill="var(--red)"/>
+  <text x="${A.sx(vx)+10}" y="${A.sy(p.svo2)+18}" font-size="15" fill="var(--blue)" font-weight="700">veins ${fx(p.svo2)}%</text>
+  <text x="${Math.min(A.sx(ax),W-M.r-2)}" y="${A.sy(p.spo2)+24}" text-anchor="end" font-size="15" fill="var(--red)" font-weight="700">arteries ${fx(p.spo2)}%${p.pao2>120?' (PaO₂ '+fx(p.pao2)+')':''}</text>
+  <text x="${W-M.r-4}" y="${A.sy(30)}" text-anchor="end" font-size="14" fill="var(--mute)">p50 ${fx(p.p50,1)}${shift?(p.p50>26.8?', shifted right':', shifted left'):''}</text>`;
+}
+const roC=new ResizeObserver(()=>{const p=compute(S);drawStar(p);drawFor(p);drawOdc(p)});
+['cStar','cFor','cOdc'].forEach(id=>roC.observe($(id)));
+
+/* ---------- equations + tables ---------- */
+function updEq(p){
+  const E=[
+    ['var(--green)','Cardiac output = HR × SV',`${fx(p.hr)} × ${fx(p.sv)} mL = ${fx(p.co,2)} L/min`],
+    ['var(--green)','Cardiac index = CO ÷ BSA',`${fx(p.co,2)} ÷ 1.9 = ${fx(p.ci,2)} L/min/m²`],
+    ['var(--red)','MAP = CO × SVR ÷ 80 + CVP',`${fx(p.co,2)} × ${fx(p.svr)} ÷ 80 + ${fx(p.cvp)} = ${fx(p.map)} mmHg`],
+    ['var(--purple)','SVR = 80 × (MAP − CVP) ÷ CO',`80 × (${fx(p.map)} − ${fx(p.cvp)}) ÷ ${fx(p.co,2)} = ${fx(p.svr)} dyn·s/cm⁵`],
+    ['var(--purple)','PVR = (mean PA − PCWP) ÷ CO',`(${fx(p.mpap,1)} − ${fx(p.pcwp,1)}) ÷ ${fx(p.co,2)} = ${fx(p.pvr,1)} Wood units`],
+    ['var(--orange)','CaO₂ = 1.34 × Hgb × SaO₂ + 0.003 × PaO₂',`1.34 × ${fx(p.hgb,1)} × ${fx(p.spo2/100,2)} + 0.003 × ${fx(p.pao2)} = ${fx(p.cao2,1)} mL/dL`],
+    ['var(--orange)','DO₂I = CI × CaO₂ × 10',`${fx(p.ci,2)} × ${fx(p.cao2,1)} × 10 = ${fx(p.do2i)} mL/min/m²`],
+    ['var(--blue)','Fick: SvO₂ = SaO₂ − VO₂ ÷ (CO × 1.34 × Hgb × 10)',`${fx(p.spo2)}% − ${fx(p.vo2)} ÷ (${fx(p.co,2)} × 1.34 × ${fx(p.hgb,1)} × 10) ≈ ${fx(p.svo2)}%`]
+  ];
+  $('eq').innerHTML=E.map(([c,a,b])=>`<div style="--c:${c}"><b>${a}</b><code>${b}</code></div>`).join('');
+  const R=[
+    ['Heart rate',fx(p.hr),'60–100','bpm'],['Blood pressure',fx(p.sbp)+'/'+fx(p.dbp),'90–140 / 60–90','mmHg'],['Mean arterial pressure',fx(p.map),'70–105','mmHg'],['Pulse pressure',fx(p.pp),'30–50','mmHg'],
+    ['Cardiac output',fx(p.co,1),'4–8','L/min'],['Cardiac index',fx(p.ci,2),'2.5–4.0','L/min/m²'],['Stroke volume',fx(p.sv),'60–100','mL'],['Stroke volume index',fx(p.svi),'33–47','mL/m²'],
+    ['CVP',fx(p.cvp),'2–8','mmHg'],['PA pressure',fx(p.pas)+'/'+fx(p.pad)+' ('+fx(p.mpap)+')','15–30 / 4–12 (9–18)','mmHg'],['PCWP',fx(p.pcwp),'6–12','mmHg'],
+    ['SVR',fx(p.svr),'800–1200','dyn·s/cm⁵'],['PVR',fx(p.pvrd),'<250','dyn·s/cm⁵'],['Cardiac power output',fx(p.cpo,2),'≈1.0 (shock <0.6)','W'],
+    ['SpO₂',fx(p.spo2),'94–100','%'],['PaO₂',fx(p.pao2),'80–100 on room air','mmHg'],['PaCO₂',fx(p.paco2),'35–45','mmHg'],['pH',fx(p.ph,2),'7.35–7.45',''],['HCO₃⁻',fx(p.hco3),'22–26','mmol/L'],
+    ['Hemoglobin',fx(p.hgb,1),'12–17','g/dL'],['CaO₂',fx(p.cao2,1),'16–22','mL/dL'],['DO₂I',fx(p.do2i),'500–600','mL/min/m²'],['VO₂I',fx(p.vo2i),'110–160','mL/min/m²'],['O₂ extraction',fx(p.o2er*100),'22–30','%'],
+    ['SvO₂',fx(p.svo2),'65–75','%'],['PvO₂',fx(p.pvo2),'35–45','mmHg'],['Lactate',fx(p.lac,1),'<2','mmol/L'],['Shock index',fx(p.si,2),'0.5–0.7','']
+  ];
+  $('all').tBodies[0].innerHTML=R.map(r=>`<tr><td>${r[0]}</td><td class="n"><b>${r[1]}</b></td><td class="n">${r[2]}</td><td>${r[3]}</td></tr>`).join('');
+}
+{
+  const u='<span class="up">▲</span>',d='<span class="dn">▼</span>',n='<span class="nm">–</span>';
+  const P=[['Hypovolemic',d,d,d,u,d],['Cardiogenic',d,u,u,u,d],['Distributive',u+' or '+n,d+' or '+n,d+' or '+n,d,u+' or '+n],['Obstructive (PE)',d,d+' or '+n,u,u,d],['Tamponade',d,u+' (equal)',u+' (equal)',u,d]];
+  $('pat').tBodies[0].innerHTML=P.map(r=>`<tr><td><b>${r[0]}</b></td>${r.slice(1).map(c=>`<td>${c}</td>`).join('')}</tr>`).join('');
+}
+
+/* ---------- head to toe ---------- */
+function updLadder(p){
+  const R=[];
+  const st=(v,lo,blo)=>v<blo?'bad':v<lo?'warn':'ok';
+  { const t=st(p.cpp,60,50);R.push(['var(--purple)','Brain','CPP = MAP − ICP (ICP 10)',fx(p.cpp),'mmHg',t,p.cpp/100,
+    t==='ok'?'Cerebral autoregulation holds brain flow steady between a MAP of about 60 and 150. The patient should be awake and making sense.':t==='warn'?'At the edge of autoregulation. Watch for confusion, agitation or new drowsiness: the brain is an early, sensitive alarm.':'Below autoregulation: brain flow now falls with pressure. Expect altered mental status. Raise MAP.']); }
+  { const t=st(p.copp,55,40);R.push(['var(--red)','Heart muscle','DBP − PCWP',fx(p.copp),'mmHg',t,p.copp/80,
+    (t==='ok'?'The LV fills its own coronaries during diastole, so diastolic pressure and a low LV filling pressure keep it fed.':'Coronary flow is squeezed from both ends: low diastolic pressure in, high LV pressure (PCWP) back. Ischemia worsens pump function, which lowers pressure further: the shock spiral.')+` Its O₂ demand (HR × SBP) is ${fx(p.rpp2/1000,1)}k${p.rpp2>14000?', high: fast rates also shorten diastole.':'.'}`]); }
+  { const t=p.pcwp>18||p.pf<200?'bad':p.pcwp>14||p.pf<300?'warn':'ok';R.push(['var(--green)','Lungs','P/F ratio = PaO₂ ÷ FiO₂',fx(p.pf),'',t,p.pf/500,
+    (p.pcwp>18?`PCWP ${fx(p.pcwp)} pushes fluid out of the capillaries into the alveoli: pulmonary edema, falling P/F. `:'')+(p.pf<300?'Oxygen transfer is impaired (P/F under 300). ':p.pcwp>18?'Oxygenation is still holding, but it will not for long. ':'Gas exchange is healthy. ')+'The lungs take the whole cardiac output, so they are also the filter the RV must push through.']); }
+  { const t=st(p.gut,75,50);R.push(['var(--orange)','Gut and liver','Splanchnic flow, % of normal',fx(p.gut),'%',t,p.gut/130,
+    (t==='ok'?'The gut takes about 25% of output and is the first bed the body sacrifices in shock.':'The body is shunting blood away from the gut to protect brain and heart. Prolonged gut ischemia breaks the mucosal barrier and raises lactate.')+(p.cvp>12?` CVP ${fx(p.cvp)} also congests the liver (raised liver enzymes, bilirubin).`:'')]); }
+  { const t=p.uo<.3?'bad':p.uo<.5?'warn':'ok';R.push(['var(--blue)','Kidneys','MAP − CVP',fx(p.rpp),'mmHg',t,p.rpp/100,
+    `Estimated urine ${fx(p.uo,1)} mL/kg/h (${fx(p.uo*75)} mL/h). `+(t==='ok'?'Inside autoregulation: filtration is protected.':p.cvp>12?'Venous back-pressure is shrinking the filtering pressure.':'Perfusion pressure is below the plateau: the kidney is conserving salt and water.')]); }
+  { const warm=p.svr<800,t=p.crt>3.5?'bad':p.crt>2.5?'warn':'ok';R.push(['var(--ink)','Skin and limbs','Capillary refill',fx(p.crt,1),'s',t,1-(p.crt-1)/6,
+    warm?'Vessels are wide open: skin is warm and flushed even though the patient may be in shock. Do not be fooled by warm hands.':t==='ok'?'Warm, pink, quick refill. The skin is the body\'s most expendable bed, so it is a good early warning.':'Cool, pale or mottled skin and slow refill: sympathetic tone is diverting blood to the core.']); }
+  $('ladder').innerHTML=R.map(([c,n,f,v,u,t,m,txt])=>`<div class="rung" style="--c:${c}"><h3>${n}<small>${f}</small></h3><div><span class="big ${t}">${v} <i>${u}</i></span><div class="meter"><span style="width:${rd(clamp(m,0,1)*100)}%;background:var(--${t==='ok'?'green':t==='warn'?'orange':'red'})"></span></div></div><p>${txt}</p></div>`).join('');
+}
+
+/* ---------- kidneys ---------- */
+function updKid(p){
+  $('kstat').innerHTML=[['Perfusion pressure',fx(p.rpp)+' mmHg',p.rpp<55?'bad':p.rpp<70?'warn':'ok'],['Urine output',fx(p.uo,1)+' mL/kg/h',p.uo<.3?'bad':p.uo<.5?'warn':'ok'],['Renal blood flow',fx(p.rbf*100)+'%',p.rbf<.6?'bad':p.rbf<.85?'warn':'ok']].map(([a,b,t])=>`<div><small>${a}</small><b class="${t}">${b}</b></div>`).join('');
+  const s=$('cKid'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const A=axes(W,H,M,[0,180],[0,120],[0,30,60,90,120,150,180],[0,40,80,120],'MAP − CVP, mmHg','Renal blood flow, %');
+  const f=x=>x<50?75*x/50:x<=70?75+25*(x-50)/20:x<=150?100:100+(x-150)*.8,pts=[];for(let x=0;x<=180;x+=3)pts.push([x,f(x)]);
+  const px=clamp(p.rpp,0,180),py=clamp(p.rbf*100,0,120);
+  s.innerHTML=A.s+`<rect x="${A.sx(70)}" y="${M.t}" width="${A.sx(150)-A.sx(70)}" height="${H-M.t-M.b}" fill="var(--blue)" opacity=".07"/>
+  <text x="${(A.sx(70)+A.sx(150))/2}" y="${A.sy(112)}" text-anchor="middle" font-size="15" fill="var(--blue)" font-weight="700">autoregulation</text>
+  <polyline points="${poly(pts,A.sx,A.sy)}" fill="none" stroke="var(--blue)" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="${A.sx(px)}" cy="${A.sy(py)}" r="8" fill="var(--panel)" stroke="var(--red)" stroke-width="4"/>
+  <text x="${clamp(A.sx(px),M.l+60,W-M.r-60)}" y="${A.sy(py)+(py>60?28:-14)}" text-anchor="middle" font-size="15" fill="var(--red)" font-weight="700">this patient</text>`;
+}
+const roK=new ResizeObserver(()=>updKid(compute(S)));roK.observe($('cKid'));
+
+/* ---------- EKG ---------- */
+const LEADS=['I','aVR','V1','V4','II','aVL','V2','V5','III','aVF','V3','V6'];
+const MORPH={I:[.15,.7,.1,.25],II:[.2,1,.15,.3],III:[.1,.5,.2,.15],aVR:[-.12,.1,.8,-.25],aVL:[.08,.4,.2,.1],aVF:[.15,.7,.15,.2],V1:[.1,.2,1,.08],V2:[.1,.35,1.1,.35],V3:[.1,.6,.6,.35],V4:[.12,1,.4,.35],V5:[.12,1,.2,.3],V6:[.12,.8,.1,.25]};
+const TERR=[
+ {id:'none',n:'Normal',el:[],rc:[],t:'A normal 12-lead',w:'Sinus rhythm, no ST changes. Each lead\'s QRS shape differs because each views the heart\'s electrical wave from a different angle: V1 is mostly negative, V6 mostly positive (R-wave progression).',h:'This is your reference. Compare every pattern against it.',x:'Lead II runs along the main direction of depolarisation, so it shows the clearest P waves: that is why it is the usual rhythm strip.'},
+ {id:'inf',n:'Inferior',el:['II','III','aVF'],rc:['I','aVL'],t:'Inferior wall',a:'Right coronary artery (about 80%) or circumflex',w:'ST elevation in II, III and aVF with reciprocal depression in I and aVL.',h:'The RCA usually feeds the SA and AV nodes, so bradycardia and heart block are common. Up to 40% involve the RV: check V4R.',x:'If V4R is elevated, treat as RV infarct: avoid nitrates, keep preload up.',sc:'rvmi'},
+ {id:'rv',n:'Right ventricle',el:['II','III','aVF','V1'],rc:['I','aVL'],t:'Right ventricle',a:'Proximal RCA',w:'Inferior ST elevation plus elevation in V1 and right-sided V4R.',h:'CVP high, PCWP low, MAP low with clear lungs. The stunned RV cannot push enough blood to the LV, so the LV is underfilled.',x:'Preload dependent: nitrates, morphine, diuretics and high PEEP can crash the pressure. Give fluid carefully and keep a normal rate and rhythm.',sc:'rvmi'},
+ {id:'ant',n:'Anterior',el:['V1','V2','V3','V4'],rc:['II','III','aVF'],t:'Anterior wall',a:'Left anterior descending (LAD)',w:'ST elevation V1 to V4 (anteroseptal) with reciprocal inferior depression.',h:'The LAD feeds the largest share of LV muscle. Expect low SV and CI, high PCWP and pulmonary edema: cardiogenic shock.',x:'Watch for ventricular arrhythmias and new bundle branch block. Inotropes raise output but also myocardial O₂ demand.',sc:'cardio'},
+ {id:'sep',n:'Septal',el:['V1','V2'],rc:[],t:'Septum',a:'LAD septal perforators',w:'ST elevation limited to V1 and V2.',h:'Usually a smaller territory, but the septum carries the bundle branches.',x:'New right or left bundle branch block, or Mobitz II block, means the conduction system is involved.'},
+ {id:'lat',n:'Lateral',el:['I','aVL','V5','V6'],rc:['II','III','aVF'],t:'Lateral wall',a:'Circumflex or a diagonal branch of the LAD',w:'ST elevation in I, aVL, V5 and V6 with reciprocal inferior depression.',h:'Moderate LV loss. Combined with anterior (anterolateral), it can produce shock.',x:'High lateral (I and aVL only) changes are easy to miss because they are small.'},
+ {id:'post',n:'Posterior',el:[],rc:['V1','V2','V3'],t:'Posterior wall',a:'Circumflex or RCA',w:'ST depression with tall R waves in V1 to V3: the mirror image of elevation on the back. Posterior leads V7 to V9 show the elevation directly.',h:'Often joins an inferior or lateral infarct and enlarges the territory lost.',x:'Easily mistaken for anterior ischemia. Flip the page over and hold it to the light: the depression becomes elevation.'},
+ {id:'avr',n:'aVR',el:['aVR','V1'],rc:['I','II','aVL','aVF','V4','V5','V6'],t:'aVR and global ischemia',a:'Left main or severe three-vessel disease',w:'ST elevation in aVR (and often V1) with widespread ST depression elsewhere.',h:'The whole LV is under-perfused: low CI, low coronary perfusion pressure and a high risk of sudden cardiogenic shock.',x:'Also seen with severe hypotension, anemia or tachycardia causing demand ischemia: fix DBP and rate.'}
+];
+let terr='none',focus=null;
+const LV={I:['lat','the high lateral wall, from the left arm'],aVL:['lat','the high lateral wall, from the left shoulder'],II:['inf','the inferior wall, from the left leg'],III:['inf','the inferior wall, from below and to the right'],aVF:['inf','the inferior wall, from straight below'],aVR:['avr','into the heart\'s cavity, from the right shoulder'],V1:['sep','the septum and right ventricle, just right of the sternum'],V2:['sep','the septum, just left of the sternum'],V3:['ant','the anterior wall'],V4:['ant','the anterior wall near the apex'],V5:['lat','the low lateral wall'],V6:['lat','the lateral wall, from the side']};
+const TX={none:{a:[],g:[],r:'None: no injury, no mirror.'},
+ inf:{a:['rca','pda'],g:['inf'],n:1,r:'I and aVL look down from the upper left, opposite the inferior wall, so they show ST depression.'},
+ rv:{a:['rca','am'],g:['rv','inf'],n:1,r:'Same as inferior: depression in I and aVL. V1 sits closest to the RV, so it may elevate too.'},
+ ant:{a:['lad','diag','sept'],g:['ant','sep'],r:'II, III and aVF face the opposite (inferior) side and show ST depression.'},
+ sep:{a:['lad','sept'],g:['sep'],r:'Usually none on the standard 12 leads: no lead sits directly opposite the septum.'},
+ lat:{a:['lcx','om','diag'],g:['lat'],r:'II, III and aVF sit opposite the high lateral wall and show depression, most of all III.'},
+ post:{a:['lcx','pda'],g:['post'],r:'No standard lead faces the back, so V1–V3 show only the mirror: ST depression with tall R waves. V7–V9 show the elevation directly.'},
+ avr:{a:['lm','lad','lcx','diag','om'],g:['ant','lat','sep','inf'],r:'Here the logic flips: diffuse ST depression across most leads is the main finding, and aVR, looking from the opposite direction, records it as elevation.'}};
+function drawCor(T){
+  const x=TX[T.id]||TX.none,on=a=>x.a.includes(a),any=x.a.length>0;
+  const A={rca:'M178,118 C140,125 105,160 98,215 C95,270 120,320 200,345',am:'M100,245 C130,265 152,285 172,312',pda:'M200,345 C230,356 262,364 296,369',lm:'M208,118 C222,118 235,120 246,126',lad:'M246,126 C252,170 262,230 278,280 C288,315 296,340 304,362',diag:'M256,185 C280,190 300,200 318,215 M268,238 C292,245 312,258 330,275',sept:'M259,206 l-13,15 M267,242 l-13,15 M277,278 l-13,14',lcx:'M246,126 C275,126 305,140 328,165 C342,190 348,220 346,250',om:'M326,163 C340,196 342,236 336,276'};
+  const back={pda:1};
+  const R={rv:'85,140 246,126 256,182 276,262 292,342 200,345 88,292',ant:'246,126 305,132 326,200 334,282 322,352 302,362 277,262 256,182',sep:'239,124 253,124 263,182 283,262 307,358 294,362 270,264 249,184',lat:'304,128 352,170 352,330 318,356 334,282 326,200',inf:'84,288 200,344 302,362 352,332 352,392 70,392',post:'318,330 352,292 352,392 270,392'};
+  const heart='M150,108 C108,112 78,170 84,240 C90,302 162,352 292,372 C332,378 348,332 344,282 C338,200 322,140 272,110 C240,100 180,102 150,108 Z';
+  let h=`<defs><clipPath id="hc"><path d="${heart}"/></clipPath></defs><g transform="translate(45,22)">
+  <path d="M188,112 C182,70 190,40 225,35 C255,32 275,45 282,72" fill="none" stroke="var(--ink)" stroke-width="30" stroke-linecap="round"/><path d="M188,112 C182,70 190,40 225,35 C255,32 275,45 282,72" fill="none" stroke="var(--lungB)" stroke-width="24" stroke-linecap="round"/>
+  <path d="M238,120 C246,98 258,84 274,76" fill="none" stroke="var(--ink)" stroke-width="24" stroke-linecap="round"/><path d="M238,120 C246,98 258,84 274,76" fill="none" stroke="var(--lungA)" stroke-width="18" stroke-linecap="round"/>
+  <path d="${heart}" fill="var(--lungB)" stroke="var(--ink)" stroke-width="3"/>
+  <g clip-path="url(#hc)">${x.g.map(g=>`<polygon points="${R[g]}" fill="var(--red)" opacity=".22"/>`).join('')}</g>
+  <text x="116" y="190" font-size="15" fill="var(--mute)">RA</text><text x="170" y="270" font-size="15" fill="var(--mute)">RV</text><text x="315" y="350" font-size="15" fill="var(--mute)" text-anchor="end">LV</text>
+  <text x="128" y="48" font-size="15" fill="var(--mute)">aorta</text>`;
+  for(const k in A){const lit=on(k),dash=back[k]||k==='lcx'?'':'';
+    if(lit)h+=`<path class="glow" d="${A[k]}" fill="none" stroke="var(--orange)" stroke-width="16" stroke-linecap="round" opacity=".5"/>`;
+    h+=`<path d="${A[k]}" fill="none" stroke="${lit?'var(--orange)':'var(--red)'}" stroke-width="${lit?6:4}" stroke-linecap="round" ${back[k]?'stroke-dasharray="7 6"':''} opacity="${any&&!lit?.3:1}"/>`}
+  const nd=x.n?'var(--orange)':'var(--ink)';
+  h+=`<circle cx="138" cy="94" r="6" fill="${nd}"/><text x="128" y="80" font-size="14" text-anchor="middle" fill="${nd}">SA node</text>
+  <circle cx="196" cy="330" r="6" fill="${nd}"/><text x="212" y="326" font-size="14" text-anchor="start" fill="${nd}">AV node</text>`;
+  const L=[['RCA',62,205,'rca'],['LM',212,142,'lm'],['LAD',314,388,'lad','start'],['LCx',322,132,'lcx','start'],['OM',352,270,'om','start'],['diag',342,198,'diag','start'],['PDA (back)',238,392,'pda'],['marginal',128,354,'am','end']];
+  h+=L.map(([t,lx,ly,k,an])=>`<text x="${lx}" y="${ly}" font-size="16" font-weight="700" text-anchor="${an||'middle'}" fill="${on(k)?'var(--orange)':'var(--red)'}" opacity="${any&&!on(k)?.45:1}">${t}</text>`).join('');
+  const role=l=>T.el.includes(l)?'el':T.rc.includes(l)?'rc':'';
+  const badge=(l,bx,by,r)=>{const ro=role(l),f=ro==='el'?'var(--red)':ro==='rc'?'var(--blue)':'var(--panel)';return `<g data-l="${l}" style="cursor:pointer"><circle cx="${bx}" cy="${by}" r="${r}" fill="${f}" fill-opacity="${ro?1:.9}" stroke="${focus===l?'var(--ink)':ro?f:'var(--mute)'}" stroke-width="${focus===l?4:2}"/><text x="${bx}" y="${by+5}" font-size="${r>16?15:13}" font-weight="700" text-anchor="middle" fill="${ro?'#fff':'var(--ink)'}">${l}</text></g>`};
+  [['V1',200,200],['V2',238,212],['V3',292,250],['V4',305,335],['V5',345,316],['V6',384,296]].forEach(([l,bx,by])=>h+=badge(l,bx,by,14));
+  h+='</g>';
+  const cx=258,cy=262,Rr=218;
+  [['I',0],['aVL',-30],['II',60],['aVF',90],['III',120],['aVR',-150]].forEach(([l,d])=>{const t=d*Math.PI/180,c=Math.cos(t),sn=Math.sin(t),bx=cx+Rr*c,by=cy+Rr*sn,ro=role(l),col=ro==='el'?'var(--red)':ro==='rc'?'var(--blue)':'var(--mute)';
+    const ax=cx+(Rr-26)*c,ay=cy+(Rr-26)*sn,ex=cx+(Rr-62)*c,ey=cy+(Rr-62)*sn,px=-sn*6,py=c*6;
+    h+=`<line x1="${rd(ax,1)}" y1="${rd(ay,1)}" x2="${rd(ex,1)}" y2="${rd(ey,1)}" stroke="${col}" stroke-width="3" stroke-dasharray="${ro?'':'4 4'}"/><polygon points="${rd(ex,1)},${rd(ey,1)} ${rd(ex+8*c+px,1)},${rd(ey+8*sn+py,1)} ${rd(ex+8*c-px,1)},${rd(ey+8*sn-py,1)}" fill="${col}"/>`;
+    h+=badge(l,rd(bx,1),rd(by,1),20)});
+  $('cor').innerHTML=h;
+}
+function beat(W,H,m,st,amp){
+  const [P,R,S,T]=m,y0=H*.55,a=amp*H*.32,x=f=>rd(f*W,1),y=v=>rd(y0-v*a,1);
+  return [[0,0],[.12,0],[.17,P],[.22,0],[.3,0],[.32,-.08],[.355,R],[.39,-S],[.42,st],[.52,st+T*.6],[.6,st*.3+T],[.68,0],[1,0]].map(([u,v])=>`${x(u)},${y(v)}`).join(' ');
+}
+function drawEKG(p){
+  const T=TERR.find(t=>t.id===terr);
+  $('terr').innerHTML=TERR.map(t=>`<button type="button" data-t="${t.id}" aria-pressed="${t.id===terr}">${t.n}</button>`).join('');
+  $('g12').innerHTML=LEADS.map(L=>{const cls=(T.el.includes(L)?'el':T.rc.includes(L)?'rc':'')+(focus===L?' on':'');return `<button type="button" class="lead ${cls}" data-l="${L}" aria-label="Lead ${L}"><svg aria-hidden="true"></svg></button>`}).join('');
+  if(H3)H3.set(T.id,focus);else drawCor(T);
+  document.querySelectorAll('#g12 .lead').forEach((d,i)=>{const L=LEADS[i],s=d.firstChild,W=s.clientWidth||120,H=s.clientHeight||84;
+    let m=[...MORPH[L]],st=T.el.includes(L)?.32:T.rc.includes(L)?-.24:0;
+    if(terr==='post'&&['V1','V2','V3'].includes(L))m[1]+=.55;
+    const c=st>0?'var(--red)':st<0?'var(--blue)':'var(--ink)';
+    s.innerHTML=`<line x1="0" x2="${W}" y1="${H*.55}" y2="${H*.55}" stroke="var(--line)" stroke-dasharray="3 4"/><polyline points="${beat(W,H,m,st,1)}" fill="none" stroke="${c}" stroke-width="2.4" stroke-linejoin="round"/><text x="8" y="18" font-size="15" font-weight="700" fill="var(--ink)">${L}</text>`});
+  const fl=focus&&LV[focus];
+  $('ekgi').innerHTML=`${fl?`<p style="margin-bottom:10px"><b>Lead ${focus}</b> looks at ${fl[1]}.</p>`:''}<h3>${T.t}</h3><dl>${T.a?`<dt>Artery</dt><dd>${T.a}</dd>`:''}<dt>What you see</dt><dd>${T.w}</dd><dt>What it does to the numbers</dt><dd>${T.h}</dd><dt>Reciprocal leads</dt><dd>${(TX[T.id]||TX.none).r}</dd><dt>Watch out</dt><dd>${T.x}</dd></dl>${T.sc?`<button class="btn sm" style="margin-top:12px" type="button" data-sc="${T.sc}">Load the matching patient</button>`:''}`;
+  drawRhythm(p);
+}
+function drawRhythm(p){
+  const s=$('rhythm'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const secs=W<500?4:6,bw=W/secs*60/p.hr,beatW=Math.min(bw,W/secs*.75);let pts=[],x=0;
+  const one=beat(beatW,H,MORPH.II,0,1.1).split(' ').map(q=>q.split(',').map(Number));
+  while(x<W){one.forEach(([a,b])=>{if(x+a<=W)pts.push(`${rd(x+a,1)},${b}`)});if(bw>beatW&&x+bw<=W)pts.push(`${rd(x+bw,1)},${rd(H*.55,1)}`);x+=bw}
+  let g='';for(let i=0;i<=secs*5;i++){const gx=rd(i*W/(secs*5),1);g+=`<line x1="${gx}" x2="${gx}" y1="0" y2="${H}" stroke="var(--red)" opacity="${i%5?.08:.2}"/>`}
+  s.innerHTML=g+`<polyline points="${pts.join(' ')}" fill="none" stroke="var(--ink)" stroke-width="2.2" stroke-linejoin="round"/>`;
+  $('stripLab').textContent=`Rhythm strip, lead II: ${fx(p.hr)} bpm, ${p.hr<60?'sinus bradycardia':p.hr>100?'sinus tachycardia':'normal sinus rhythm'} (${secs} seconds shown, one large box = 0.2 s)`;
+}
+$('terr').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;terr=b.dataset.t;focus=null;drawEKG(compute(S))});
+const pickLead=l=>{if(!LV[l])return;focus=l;terr=LV[l][0];drawEKG(compute(S))};
+$('g12').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(b)pickLead(b.dataset.l)});
+$('g12').addEventListener('pointerover',e=>{if(e.pointerType!=='mouse')return;const b=e.target.closest('[data-l]');if(b&&b.dataset.l!==focus)pickLead(b.dataset.l)});
+$('cor').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(b)pickLead(b.dataset.l)});
+$('ekgi').addEventListener('click',e=>{const b=e.target.closest('[data-sc]');if(!b)return;loadScn(b.dataset.sc);document.getElementById('board-sec').scrollIntoView({behavior:'smooth'})});
+const roE=new ResizeObserver(()=>drawEKG(compute(S)));roE.observe($('g12'));
+const roR=new ResizeObserver(()=>drawRhythm(compute(S)));roR.observe($('rhythm'));
+
+/* ---------- 3D heart ---------- */
+const F3={none:[],inf:['II','III','aVF'],rv:['V4R','V1'],ant:['V1','V2','V3','V4'],sep:['V1','V2'],lat:['I','aVL','V5','V6'],post:['V7','V8','V9'],avr:['aVR']};
+const R3={none:[],inf:['I','aVL'],rv:['I','aVL'],ant:['II','III','aVF'],sep:[],lat:['II','III','aVF'],post:['V1','V2','V3'],avr:['II','aVF','V5','V6']};
+const RW={inf:'the high lateral wall',rv:'the high lateral wall',ant:'the inferior wall',lat:'the inferior wall',post:'the front of the heart',avr:'most of the left ventricle'};
+const CUL={none:[],inf:['rca','pda','pdr','pdl','plv','san'],rv:['rca','am','rvb1','rvb2','san'],ant:['lad','d1','d2'],sep:['lad'],lat:['lcx','om1','om1b','om2','om3','d1'],post:['lcx','om2','om3','plv','pda','pdl'],avr:['lm','lad','lcx']};
+function makeHeart3D(){
+  if(!window.THREE)return null;
+  const T3=THREE,V=T3.Vector3,cv=$('h3d');let R;
+  try{R=new T3.WebGLRenderer({canvas:cv,antialias:true,alpha:true})}catch(e){return null}
+  if(!R.getContext())return null;
+  R.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const scene=new T3.Scene(),cam=new T3.PerspectiveCamera(40,1,.1,100);
+  scene.add(new T3.AmbientLight(0xffffff,.6));const dl=new T3.DirectionalLight(0xffffff,.7);dl.position.set(2,3,4);cam.add(dl);scene.add(cam);
+  const rc=n=>{const e=document.createElement('i');e.style.color=`var(${n})`;document.body.appendChild(e);const c=getComputedStyle(e).color;e.remove();return c};
+  let C={};const readC=()=>{C={red:rc('--red'),blue:rc('--blue'),orange:rc('--orange'),ink:rc('--ink'),mute:rc('--mute'),panel:rc('--panel')}};readC();
+  const world=new T3.Group();world.position.y=-.25;world.scale.setScalar(1.45);scene.add(world);
+  const A=new V(.6,-.65,.45).normalize(),Yp=A.clone().negate(),zr=new V(0,.447,.894);
+  const Zp=zr.clone().sub(A.clone().multiplyScalar(zr.dot(A))).normalize(),Xp=new V().crossVectors(Yp,Zp).normalize();
+  const heart=new T3.Group();heart.matrixAutoUpdate=false;heart.matrix.makeBasis(Xp,Yp,Zp);world.add(heart);
+  const NM=new T3.Matrix3().setFromMatrix4(heart.matrix);
+  const rad=u=>1.1*Math.pow(Math.max(0,Math.sin(Math.PI*Math.pow(u,.8))),.6);
+  const rvb=(u,t)=>.15*Math.pow(Math.max(0,Math.cos(t+40*Math.PI/180)),3)*Math.max(0,1-u*1.1);
+  const surf=(u,th,lift=0)=>{const t=th*Math.PI/180,r=rad(u)*(1+rvb(u,t))*(1+lift);return new V(r*Math.sin(t),1.25-2.75*u,r*Math.cos(t)*.9)};
+  const ink=new T3.MeshBasicMaterial({color:0x1f2328,side:T3.BackSide});
+  const P=[];
+  const muscle=(geo,base)=>{const n=geo.attributes.position.count;geo.setAttribute('color',new T3.BufferAttribute(new Float32Array(n*3),3));
+    const nw=[],na=geo.attributes.normal;for(let i=0;i<n;i++)nw.push(new V(na.getX(i),na.getY(i),na.getZ(i)).applyMatrix3(NM).normalize());
+    const m=new T3.Mesh(geo,new T3.MeshToonMaterial({vertexColors:true}));P.push({geo,nw,base:new T3.Color(base)});return m};
+  // ventricles
+  {const NU=64,NT=72,pos=[],idx=[];for(let i=0;i<=NU;i++)for(let j=0;j<=NT;j++){const p=surf(i/NU,-180+360*j/NT);pos.push(p.x,p.y,p.z)}
+   for(let i=0;i<NU;i++)for(let j=0;j<NT;j++){const a=i*(NT+1)+j,b=a+NT+1;idx.push(a,b,a+1,b,b+1,a+1)}
+   const g=new T3.BufferGeometry();g.setAttribute('position',new T3.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
+   heart.add(muscle(g,'#f4a3a9'));const o=new T3.Mesh(g,ink);o.scale.setScalar(1.035);heart.add(o)}
+  // atria
+  for(const [x,y,z,r] of [[-.92,1.2,-.28,.5],[.3,1.22,-.62,.48],[.8,1.05,.02,.17]]){const g=new T3.SphereGeometry(r,32,24);const m=muscle(g,'#eea0a7');m.position.set(x,y,z);heart.add(m);const o=new T3.Mesh(g,ink);o.position.set(x,y,z);o.scale.setScalar(1.05);heart.add(o)}
+  // great vessels (world space)
+  const toW=v=>v.clone().applyMatrix4(heart.matrix);
+  const tube=(pts,r,color,parent,seg=64)=>{const cu=new T3.CatmullRomCurve3(pts),g=new T3.TubeGeometry(cu,seg,r,12,false),m=new T3.Mesh(g,new T3.MeshToonMaterial({color}));parent.add(m);const o=new T3.Mesh(new T3.TubeGeometry(cu,seg,r+.025,12,false),ink);parent.add(o);return {m,cu}};
+  {const a=toW(new V(-.12,1.3,.1)),ad=V3=>(x,y,z)=>V3.clone().add(new V(x,y,z));const A_=ad(a);
+   // aorta: ascending (rightward), arch up and back to the left, descending behind the heart
+   const ao=tube([A_(0,0,0),A_(-.12,.55,.05),A_(-.08,.95,-.08),A_(.3,1.18,-.42),A_(.68,.98,-.72),A_(.8,.45,-.88),A_(.82,.05,-.9)],.21,'#ec98a2',world,80);
+   for(const t of[.36,.45,.54]){const q=ao.cu.getPointAt(t);tube([q,q.clone().add(new V(-.04,.42,0)),q.clone().add(new V(-.06,.62,0))],.065,'#ec98a2',world,12)}
+   // pulmonary trunk from the RV outflow, anterior and left of the aorta, splitting under the arch
+   const p=toW(surf(.09,4,.05)),P_=ad(p);
+   tube([P_(0,-.1,-.05),P_(.04,.3,.28),P_(.18,.72,.22),P_(.32,.9,-.12),P_(.36,.86,-.34)],.21,'#93b4ee',world,40);
+   tube([P_(.36,.86,-.34),P_(.66,.84,-.5),P_(.92,.74,-.62)],.13,'#93b4ee',world,24);
+   tube([P_(.3,.84,-.38),P_(-.2,.76,-.62),P_(-.75,.7,-.75)],.13,'#93b4ee',world,24);
+   // venae cavae into the right atrium, pulmonary veins into the left atrium
+   const ra=toW(new V(-.92,1.2,-.28)),la=toW(new V(.3,1.22,-.62)),RA_=ad(ra),LA_=ad(la);
+   tube([RA_(-.05,1.7,-.05),RA_(-.05,1,-.03),RA_(0,.25,0)],.19,'#93b4ee',world,20);
+   tube([RA_(.05,-.15,-.05),RA_(.12,-.7,-.1),RA_(.15,-1.25,-.1)],.2,'#93b4ee',world,20);
+   for(const [dx,dy] of [[-.62,.16],[-.62,-.16],[.5,.16],[.5,-.16]])tube([LA_(dx*.55,dy,-.3),LA_(dx*.85,dy*1.05,-.42),LA_(dx,dy*1.1,-.5)],.065,'#e8a3ab',world,10)}
+  // coronary arteries (heart-local u, angle, optional radial scale)
+  const VES={lm:[[.03,-5,.6],[.07,16,.95],[.12,40]],
+    lad:[[.12,40],[.2,40],[.32,40],[.5,38],[.7,33],[.85,25],[.95,10],[.985,-60],[.975,-140]],
+    d1:[[.27,40],[.4,54],[.54,64]],d2:[[.48,38],[.6,52],[.74,62]],
+    lcx:[[.12,40],[.14,64],[.16,90],[.18,118],[.2,140],[.21,160],[.2,176]],om1:[[.15,88],[.32,88],[.5,85],[.67,81],[.8,77]],om2:[[.18,118],[.38,113],[.57,104],[.73,95]],om3:[[.21,152],[.4,146],[.58,138]],om1b:[[.48,85],[.6,96],[.7,101]],
+    rca:[[.03,-18,.6],[.08,-30,.97],[.14,-46],[.17,-70],[.18,-95],[.18,-125],[.18,-152],[.17,-168]],
+    rvb1:[[.16,-60],[.28,-46],[.4,-34]],rvb2:[[.18,-82],[.34,-66],[.48,-52],[.58,-44]],
+    am:[[.18,-100],[.36,-112],[.55,-118],[.74,-112]],
+    pda:[[.17,-168],[.32,-160],[.5,-156],[.7,-153],[.88,-150]],pdr:[[.42,-158],[.52,-142],[.62,-132]],pdl:[[.58,-155],[.67,-172],[.75,178]],
+    plv:[[.17,-168],[.24,-178],[.36,174],[.5,170]],
+    con:[[.1,-36],[.15,-18],[.2,-4]]};
+  const VL={lm:'LM',lad:'LAD',d2:'diag',lcx:'LCx',om2:'OM',rca:'RCA',pda:'PDA',am:'marginal',plv:'PL'};
+  const vm={},vlab={};
+  for(const k in VES){const pts=VES[k].map(([u,t,s])=>surf(u,t,s!==undefined?s-1:.03));const main=['lm','lad','lcx','rca','pda'].includes(k);
+    const {m,cu}=tube(pts,main?.058:.042,'#d4283a',heart,48);m.material.emissive=new T3.Color(0x000000);vm[k]=m;
+    if(VL[k]){const mid=VES[k][Math.floor(VES[k].length*.55)],lp=surf(mid[0],mid[1],.32);vlab[k]=lp}}
+  // nodes
+  const node=(p,name)=>{const m=new T3.Mesh(new T3.SphereGeometry(.08,16,12),new T3.MeshToonMaterial({color:'#222'}));m.position.copy(p);heart.add(m);return m};
+  const sa=node(new V(-.86,1.68,-.05)),av=node(surf(.1,-168,.07));
+  {const pts=[surf(.06,-26,.04),new V(-.6,1.42,.16),new V(-.8,1.64,.06),new V(-.86,1.68,-.05)];const {m}=tube(pts,.03,'#d4283a',heart,24);m.material.emissive=new T3.Color(0);vm.san=m}
+  // sprites
+  const tex=(draw,w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));const t=new T3.CanvasTexture(c);t.anisotropy=4;return t};
+  const spr=(t,s,ar=1,dt=true)=>{const m=new T3.Sprite(new T3.SpriteMaterial({map:t,depthTest:dt,depthWrite:false,transparent:true}));m.scale.set(s*ar,s,1);return m};
+  const LD={};
+  const lim={I:0,aVL:-30,II:60,aVF:90,III:120,aVR:-150},pre={V1:100,V2:80,V3:65,V4:50,V5:25,V6:0,V7:-25,V8:-55,V9:-80,V4R:145};
+  for(const k in lim){const a=lim[k]*Math.PI/180;LD[k]={p:new V(Math.cos(a)*4.1,-Math.sin(a)*4.1,0)}}
+  for(const k in pre){const a=pre[k]*Math.PI/180;LD[k]={p:new V(Math.cos(a)*3.7,-.6,Math.sin(a)*3.7),x:/V[789]|V4R/.test(k)}}
+  for(const k in LD){LD[k].d=LD[k].p.clone().normalize();const s=spr(null,k.length>2?.62:.56);s.position.copy(LD[k].p);scene.add(s);LD[k].s=s}
+  const badgeTex=(k,fill,txt,ring,lw)=>tex(g=>{g.beginPath();g.arc(64,64,54,0,7);g.fillStyle=fill;g.fill();g.lineWidth=lw;g.strokeStyle=ring;g.stroke();g.fillStyle=txt;g.font=`700 ${k.length>2?38:46}px Kalam, "Comic Sans MS", sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(k,64,70)},128,128);
+  const labTex=(t,col)=>tex(g=>{g.font='700 52px Kalam, "Comic Sans MS", sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=10;g.strokeStyle=C.panel;g.strokeText(t,128,52);g.fillStyle=col;g.fillText(t,128,52)},256,104);
+  const vls={};for(const k in vlab){const s=spr(null,.36,2.46,true);s.position.copy(vlab[k]);heart.add(s);vls[k]=s}
+  // planes
+  const ring=(r,y,flat)=>{const pts=[];for(let i=0;i<=96;i++){const a=i/96*Math.PI*2;pts.push(flat?new V(Math.cos(a)*r,y,Math.sin(a)*r):new V(Math.cos(a)*r,Math.sin(a)*r,0))}
+    const l=new T3.Line(new T3.BufferGeometry().setFromPoints(pts),new T3.LineDashedMaterial({color:C.mute,dashSize:.12,gapSize:.1,transparent:true,opacity:.6}));l.computeLineDistances();scene.add(l)};
+  ring(4.1,0,false);ring(3.7,-.6,true);
+  let arrows=[];
+  const W=new T3.Color('#ffffff');
+  let face=[],rec=[],cul=[],focusL=null,terrId='none';
+  function paint(){
+    const fd=face.map(k=>LD[k].d),rdv=rec.map(k=>LD[k].d),red=new T3.Color(C.red),blue=new T3.Color(C.blue),ss=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
+    for(const m of P){const c=m.geo.attributes.color,tmp=new T3.Color();
+      for(let i=0;i<m.nw.length;i++){const n=m.nw[i];let f=-1,r=-1;for(const d of fd)f=Math.max(f,n.dot(d));for(const d of rdv)r=Math.max(r,n.dot(d));
+        const fi=ss(.45,.8,f)*.85,ri=ss(.45,.8,r)*.85*(1-fi);tmp.copy(m.base).lerp(red,fi).lerp(blue,ri);c.setXYZ(i,tmp.r,tmp.g,tmp.b)}
+      c.needsUpdate=true}
+  }
+  function decorate(){
+    for(const k in LD){const L=LD[k],ro=face.includes(k)?'f':rec.includes(k)?'r':'',fill=ro==='f'?C.red:ro==='r'?C.blue:C.panel;
+      if(L.s.material.map)L.s.material.map.dispose();
+      L.s.material.map=badgeTex(k,fill,ro?'#fff':C.ink,focusL===k?C.ink:ro?fill:C.mute,focusL===k?12:5);L.s.material.needsUpdate=true;
+      L.s.visible=!L.x||!!ro;const sz=(ro?.66:.46)*(k.length>2?1.1:1);L.s.scale.set(sz,sz,1);L.s.material.opacity=ro||!face.length?1:.55}
+    for(const a of arrows){scene.remove(a);a.geometry.dispose()}arrows=[];
+    for(const [list,col] of [[face,C.red],[rec,C.blue]])for(const k of list){const L=LD[k],g=new T3.BufferGeometry().setFromPoints([L.p.clone().multiplyScalar(.9),L.d.clone().multiplyScalar(2.6)]);
+      const l=new T3.Line(g,new T3.LineBasicMaterial({color:col,linewidth:2}));scene.add(l);arrows.push(l)}
+    for(const k in vm){const on=cul.includes(k);vm[k].material.color.set(on?C.orange:'#d4283a');vm[k].material.emissive.set(on?C.orange:'#000000')}
+    for(const k in vls){const s=vls[k];if(s.material.map)s.material.map.dispose();s.material.map=labTex(VL[k],cul.includes(k)?C.orange:C.red);s.material.needsUpdate=true}
+    const nodes=terrId==='inf'||terrId==='rv';for(const n of[sa,av])n.material.color.set(nodes?C.orange:'#222');
+  }
+  // camera
+  const viewOf=list=>{if(!list.length)return null;const d=new V();list.forEach(k=>d.add(LD[k].d));if(d.length()<.1)d.set(0,0,1);d.normalize();
+    let side=new V().crossVectors(d,new V(0,1,0));if(side.length()<.2)side.set(.45,0,1);side.normalize();
+    const v=d.clone().add(side.multiplyScalar(.4)).normalize();v.y=clamp(v.y,-.55,.6);const h=Math.sqrt(1-v.y*v.y),xz=Math.hypot(v.x,v.z)||1;v.x*=h/xz;v.z*=h/xz;return v};
+  let cur=new V(.25,.15,1).normalize(),tgt=cur.clone(),faceV=null,recV=null,phase=0,tPh=0,manual=false,last=performance.now(),vis=true,clock=0;
+  const cap=$('cap3d');
+  function caption(){
+    if(!faceV){cap.innerHTML=`<span>Drag to turn the heart. Tap a lead or a wall to see where it looks.</span>`;return}
+    if(phase===0)cap.innerHTML=`<span style="color:var(--red)">Red: ${esc(face.join(', '))} look at ${esc((TERR.find(t=>t.id===terrId)||{}).t||'').toLowerCase()}</span>`;
+    else cap.innerHTML=`<span style="color:var(--blue)">Blue: reciprocal ${esc(rec.join(', '))} look at ${esc(RW[terrId]||'the opposite side')}</span>`;
+  }
+  function size(){const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+  new ResizeObserver(size).observe(cv);size();
+  new IntersectionObserver(es=>{vis=es[0].isIntersecting;if(vis)last=performance.now()}).observe(cv);
+  function frame(now){
+    requestAnimationFrame(frame);if(!vis)return;
+    const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;
+    if(!manual){
+      if(!faceV){if(!reduce)tgt.applyAxisAngle(new V(0,1,0),dt*.35)}
+      else{tPh+=dt;if(recV&&tPh>(reduce?3.5:2.8)){phase=1-phase;tPh=0;caption()}tgt.copy(phase&&recV?recV:faceV)}
+    }
+    const k=reduce?1:1-Math.exp(-dt*2.6),q=new T3.Quaternion().setFromUnitVectors(cur,tgt);cur.applyQuaternion(new T3.Quaternion().slerp(q,k)).normalize();
+    cam.position.copy(cur).multiplyScalar(13.6);cam.lookAt(0,0,0);
+    const pulse=reduce?.5:.35+.3*Math.sin(clock*4);for(const kk of cul)if(vm[kk])vm[kk].material.emissiveIntensity=pulse;
+    R.render(scene,cam);
+  }
+  requestAnimationFrame(frame);
+  // drag
+  let drag=null;
+  cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};manual=true;cv.setPointerCapture(e.pointerId)});
+  cv.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag={x:e.clientX,y:e.clientY};
+    cur.applyAxisAngle(new V(0,1,0),-dx*.009);const right=new V().crossVectors(new V(0,1,0),cur).normalize();cur.applyAxisAngle(right,dy*.009);
+    cur.y=clamp(cur.y,-.85,.85);cur.normalize();tgt.copy(cur)});
+  const end=()=>{drag=null};cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+  $('views3d').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;const m={front:[.15,.12,1],left:[1,.12,.1],back:[-.1,-.3,-1],below:[.1,-.6,.75],right:[-1,.12,.15]}[b.dataset.v];
+    if(b.dataset.v==='auto'){manual=false;return}manual=true;tgt.set(...m).normalize()});
+  if(document.fonts?.ready)document.fonts.ready.then(()=>decorate());
+  return {set(id,lead){terrId=id;focusL=lead||null;face=F3[id]||[];rec=R3[id]||[];cul=CUL[id]||[];faceV=viewOf(face);recV=viewOf(rec);phase=0;tPh=0;manual=false;paint();decorate();caption()},
+    theme(){readC();paint();decorate()}};
+}
+let H3=null;try{H3=makeHeart3D()}catch(e){H3=null}
+if(H3){$('cor').style.display='none';document.querySelector('.heartfig').classList.add('is3d')}else{$('h3d').style.display='none';$('views3d').style.display='none';$('cap3d').style.display='none'}
+new MutationObserver(()=>H3&&H3.theme()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+/* ---------- tray ---------- */
+$('tray').innerHTML=['--blue','--red','--green','--purple','--orange','--ink'].map((c,i)=>{const x=4+i*38,y=i%2?14:10;return `<g transform="rotate(${i%2?-3:2} ${x+16} ${y+8})"><rect x="${x}" y="${y}" width="26" height="12" rx="3" fill="var(${c})"/><rect x="${x+26}" y="${y+1}" width="7" height="10" rx="2" fill="var(--panel)" stroke="var(--mute)"/><rect x="${x+2}" y="${y+2}" width="10" height="3" rx="1.5" fill="#fff" opacity=".35"/></g>`}).join('');
+
+/* ---------- render + events ---------- */
+function render(full=true){
+  const p=compute(S);
+  syncCtl();updBoard(p);updStrip(p);updGoals(p);
+  drawRhythm(p);
+  if(full){drawStar(p);drawFor(p);drawOdc(p);updEq(p);updLadder(p);updKid(p)}
+  save();
+}
+function commit(before,what,mech,key){
+  hist.push(before);if(hist.length>60)hist.shift();
+  const pb=compute(before);trail.push([pb.pcwp,pb.ci]);if(trail.length>14)trail.shift();
+  makeNote(what,mech,before,S,key);render();
+}
+function loadScn(id){
+  scn=SCN.find(x=>x.id===id)||SCN[0];S={...DEF,...scn.set};hist=[];trail=[];introNote();$('scn').value=scn.id;render();
+}
+buildCtl();
+$('scn').innerHTML=SCN.map(x=>`<option value="${x.id}">${esc(x.n)}</option>`).join('');$('scn').value=scn.id;
+introNote();
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(b)setTab(b.dataset.g)});
+$('tabs').addEventListener('keydown',e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;const i=GROUPS.findIndex(g=>g.id===tab),j=(i+(e.key==='ArrowRight'?1:GROUPS.length-1))%GROUPS.length;setTab(GROUPS[j].id);$('tab-'+GROUPS[j].id).focus()});
+$('panes').addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;if(!pending)pending=clone(S);S[k]=+e.target.value;render(false)});
+$('panes').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k||!pending)return;const c=CK[k],b=pending;pending=null;if(b[k]===S[k]){render();return}commit(b,`${c.l}: ${c.f(b[k])} → ${c.f(S[k])}`,c.m,k)});
+$('panes').addEventListener('click',e=>{const btn=e.target.closest('[data-a]');if(!btn)return;const a=ACTS[btn.dataset.g].find(x=>x.id===btn.dataset.a);const b=clone(S);a.run(S);commit(b,a.l,a.m,btn.dataset.a)});
+$('scn').addEventListener('change',e=>loadScn(e.target.value));
+$('reset').addEventListener('click',()=>loadScn(scn.id));
+$('undo').addEventListener('click',()=>{if(!hist.length)return;S=hist.pop();trail.pop();noteHTML='<p class="what">Undone.</p><p>Back one step.</p>';$('note').innerHTML=noteHTML;render()});
+render();
+}
+</script>
+</body>
+</html>
