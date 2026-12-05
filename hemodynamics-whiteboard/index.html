@@ -14,12 +14,12 @@
    COLOUR white board, black ink; blue marker venous, red arterial, green flow, purple resistance, orange oxygen delivery
    TYPE Kalam (marker handwriting) for board and headings + Nunito for controls and text
    LAYOUT laptop: board left, controls right, note and goals below, three charts, then work and reference; phone: title, board, sticky readout, controls */
-:root{color-scheme:light dark;--bg:light-dark(#fbfcfa,#1b2025);--panel:light-dark(#ffffff,#222930);--ink:light-dark(#1f2328,#eef1f4);--mute:light-dark(#5b6570,#a9b3bc);--line:light-dark(#dde1e4,#38414a);--frame:light-dark(#c5cbd1,#47515a);--blue:light-dark(#1b5fd0,#7aaeff);--red:light-dark(#d4283a,#ff8a95);--green:light-dark(#0f8a55,#5ad99f);--purple:light-dark(#7238bb,#c8a4ff);--orange:light-dark(#cf6a06,#ffb867);--sticky:light-dark(#fff1a0,#4b4420);--sink:light-dark(#3a3310,#fff3c4);--lungA:light-dark(#dfe9ff,#28344d);--lungB:light-dark(#ffe1e5,#4a2b33)}
+:root{color-scheme:light dark;--bg:light-dark(#fbfcfa,#1b2025);--panel:light-dark(#ffffff,#222930);--ink:light-dark(#1f2328,#eef1f4);--mute:light-dark(#5b6570,#a9b3bc);--line:light-dark(#dde1e4,#38414a);--frame:light-dark(#c5cbd1,#47515a);--blue:light-dark(#1b5fd0,#7aaeff);--red:light-dark(#d4283a,#ff8a95);--green:light-dark(#0f8a55,#5ad99f);--purple:light-dark(#7238bb,#c8a4ff);--orange:light-dark(#cf6a06,#ffb867);--sticky:light-dark(#fff1a0,#4b4420);--sink:light-dark(#3a3310,#fff3c4);--lungA:light-dark(#dfe9ff,#28344d);--lungB:light-dark(#ffe1e5,#4a2b33);--gridMin:light-dark(#e4edf6,#262d35);--gridMaj:light-dark(#cddbeb,#303943)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+body{background-color:var(--bg);background-image:linear-gradient(var(--gridMaj) 1px,transparent 1px),linear-gradient(90deg,var(--gridMaj) 1px,transparent 1px),linear-gradient(var(--gridMin) 1px,transparent 1px),linear-gradient(90deg,var(--gridMin) 1px,transparent 1px);background-size:120px 120px,120px 120px,24px 24px,24px 24px;background-position:-1px -1px;color:var(--ink);font:16px/1.55 Nunito,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
 h1,h2,h3,.mk{font-family:Kalam,"Comic Sans MS",cursive;font-weight:700;line-height:1.05;letter-spacing:-.01em;margin:0}
 h1{font-size:clamp(34px,4.6vw,50px);text-wrap:balance}
 h2{font-size:28px}
@@ -30,6 +30,15 @@ button,select,input{font:inherit;color:inherit}
 .wrap{max-width:1280px;margin:0 auto;padding:0 max(16px,3vw)}
 header.wrap{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:end;justify-content:space-between;padding-top:22px;padding-bottom:14px}
 .sub{color:var(--mute);margin-top:6px;max-width:60ch}
+header.wrap>div:first-child,.hctl{background:var(--panel);border:2px solid var(--line);border-radius:18px 14px 20px 15px;padding:12px 16px}
+.hctl{padding:8px 10px}
+.theme{display:inline-flex;gap:2px;padding:3px;border:2px solid var(--line);border-radius:999px;background:var(--bg)}
+.theme button{width:40px;height:40px;border:0;border-radius:50%;background:none;color:var(--mute);cursor:pointer;display:grid;place-items:center}
+.theme button:hover{color:var(--ink)}
+.theme button[aria-pressed=true]{background:var(--panel);box-shadow:0 0 0 2px var(--ink)}
+.theme button[data-th=light][aria-pressed=true]{color:var(--orange)}
+.theme button[data-th=dark][aria-pressed=true]{color:var(--purple)}
+.theme button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .hctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .hctl label{font-weight:700;color:var(--mute);font-size:14px}
 select,.btn{min-height:44px;border:2px solid var(--ink);border-radius:12px 10px 13px 9px;background:var(--panel);padding:8px 14px;font-weight:700;cursor:pointer}
@@ -101,12 +110,87 @@ th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertic
 th{font-size:13px;color:var(--mute);font-weight:700}
 td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .up{color:var(--red);font-weight:800}.dn{color:var(--blue);font-weight:800}.nm{color:var(--mute)}
-details{margin-top:18px}
+details{margin-top:18px;background:var(--panel);border:2px solid var(--line);border-radius:18px 14px 20px 15px;padding:8px 16px 14px}
 .jump{display:flex;gap:8px;overflow-x:auto;padding:0 0 12px}
-.jump a{flex:none;color:var(--ink);text-decoration:none;font-weight:700;font-size:14px;border:1.5px solid var(--line);border-radius:999px;padding:8px 14px;min-height:40px;display:inline-flex;align-items:center}
+.jump a{flex:none;color:var(--ink);text-decoration:none;font-weight:700;font-size:14px;border:1.5px solid var(--line);border-radius:999px;padding:8px 14px;background:var(--panel);min-height:40px;display:inline-flex;align-items:center}
 .jump a:hover{border-color:var(--ink)}
 section[id]{scroll-margin-top:70px}
 .sec{margin-top:18px}
+.order{margin:12px 0 4px}.order .mk{font-size:19px}.order ol{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.order li{border-left:5px solid var(--c);background:color-mix(in srgb,var(--c) 6%,var(--panel));border-radius:4px 12px 12px 4px;padding:8px 12px;font-size:14.5px}
+.order li b{display:block;font-family:Kalam,cursive;font-size:18px;color:var(--c)}
+@media(max-width:760px){.order ol{grid-template-columns:1fr}}
+#co-tree .why{margin:14px 0 4px;padding:12px 16px;border-radius:14px 10px 15px 11px;background:color-mix(in srgb,var(--green) 8%,var(--panel));border:2px dashed color-mix(in srgb,var(--green) 45%,var(--line))}
+#co-tree .why ol{margin:6px 0 0;padding-left:22px}#co-tree .why li{margin:3px 0}
+#co-tree .why .mk{font-size:21px;color:var(--green)}
+.treewrap{overflow-x:auto;padding:6px 0 4px}
+.tside{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 14px;margin:10px 0 2px}
+.tside .lnk{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:14px}
+.tside .lnk i{font-style:normal;font-family:Kalam,cursive;font-weight:700;font-size:16px}
+.otree,.otree ul{margin:0;padding:0;list-style:none}
+.otree{min-width:820px;padding-top:6px}
+.corow{display:flex;align-items:center;justify-content:center}
+.corow .lnk{flex:0 0 230px;display:flex;align-items:center;gap:8px;color:var(--mute);font-size:14px}
+.corow .lnk:first-child{justify-content:flex-end}
+.corow .lnk i{font-style:normal;font-family:Kalam,cursive;font-weight:700;font-size:15px;line-height:1.1;text-align:center}
+.corow>.on{margin:0 8px}
+.otree ul{display:flex;justify-content:center;position:relative;padding-top:24px}
+.otree li{position:relative;padding:24px 6px 0;text-align:center;flex:0 1 auto}
+.otree>li{padding-top:0}
+.otree li::before,.otree li::after{content:'';position:absolute;top:0;right:50%;width:50%;height:24px;border-top:3px solid var(--frame)}
+.otree li::after{right:auto;left:50%;border-left:3px solid var(--frame)}
+.otree>li::before,.otree>li::after,.otree li:only-child::before{display:none}
+.otree li:only-child::after{border-top:0;width:0}
+.otree li:first-child::before,.otree li:last-child::after{border:0}
+.otree li:last-child::before{border-right:3px solid var(--frame);border-radius:0 10px 0 0}
+.otree li:first-child::after{border-radius:10px 0 0 0}
+.otree li:only-child::after{border-radius:0}
+.otree ul::before{content:'';position:absolute;top:0;left:50%;height:24px;border-left:3px solid var(--frame)}
+.otree li.hot::after,.otree li.hot:last-child::before{border-color:var(--red)}
+.on{position:relative;display:inline-flex;flex-direction:column;align-items:center;gap:1px;min-width:112px;min-height:44px;padding:8px 12px 7px;border:2.5px solid var(--sc,var(--line));border-radius:14px 11px 15px 10px;background:var(--panel);cursor:pointer;font:inherit;color:inherit}
+.on:hover{background:color-mix(in srgb,var(--sc) 7%,var(--panel))}
+.on:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.on[aria-pressed=true]{box-shadow:0 0 0 4px color-mix(in srgb,var(--ink) 75%,transparent)}
+.on b{font-family:Kalam,cursive;font-size:19px;line-height:1.1}
+.on .v{font-family:Kalam,cursive;font-weight:700;font-size:22px;line-height:1.1;color:var(--sc)}
+.on .v i{font-style:normal;font-size:13px;color:var(--mute);font-family:Nunito,sans-serif;font-weight:600}
+.on small{font-size:12.5px;color:var(--mute);line-height:1.2}
+.on.big b{font-size:24px}.on.big .v{font-size:28px}
+.on.hot{box-shadow:0 0 0 4px color-mix(in srgb,var(--red) 30%,transparent)}
+.on.hot[aria-pressed=true]{box-shadow:0 0 0 4px color-mix(in srgb,var(--ink) 75%,transparent)}
+.s-ok{--sc:var(--green)}.s-warn{--sc:var(--orange)}.s-bad{--sc:var(--red)}
+.mul{position:absolute;left:-18px;top:50%;transform:translate(-50%,-50%);font-family:Kalam,cursive;font-weight:700;font-size:28px;color:var(--mute)}
+.tkey{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin-top:12px;justify-content:center}
+.tkey span{display:inline-flex;align-items:center;gap:6px}
+.tkey b{width:18px;height:12px;border-radius:4px;border:2.5px solid var(--sc)}
+.tkey b.hotk{border:2.5px solid var(--red);box-shadow:0 0 0 3px color-mix(in srgb,var(--red) 30%,transparent)}
+.odet{margin-top:16px;border-top:2px dashed var(--line);padding-top:14px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px 24px}
+.odet h3{color:var(--sc,var(--ink))}
+.odet .lead2{margin-top:6px}
+.odet h4{margin:10px 0 4px;font-family:Kalam,cursive;font-size:18px}
+.odet ul{margin:0;padding-left:20px}.odet li{margin:2px 0}
+.odet .fix{border-radius:12px;padding:10px 14px;background:color-mix(in srgb,var(--c) 7%,var(--panel));border:1.5px solid color-mix(in srgb,var(--c) 35%,var(--line))}
+.odet .fix+.fix{margin-top:10px}
+.odet .fix h4{color:var(--c);margin-top:0}
+.odet .tries{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+@media(max-width:760px){.odet{grid-template-columns:1fr}
+.otree{min-width:0}
+.otree ul{display:block;padding:0 0 0 20px}
+.otree ul::before{display:none}
+.otree li{padding:10px 0 0 20px;text-align:left}
+.otree li::before,.otree li:first-child::before,.otree li:last-child::before,.otree li:only-child::before{display:block;top:0;bottom:0;left:0;right:auto;width:0;height:auto;border:0;border-left:3px solid var(--frame);border-radius:0}
+.otree li:last-child::before{bottom:auto;height:42px}
+.otree li::after,.otree li:first-child::after,.otree li:last-child::after,.otree li:only-child::after{display:block;top:42px;left:0;right:auto;width:16px;height:0;border:0;border-top:3px solid var(--frame);border-radius:0}
+.otree li.hot::after{border-top-color:var(--red)}
+.otree>li::before,.otree>li::after,.otree>li:last-child::before,.otree>li:last-child::after,.otree>li:first-child::after,.otree>li:only-child::after{display:none}
+.otree>li{padding-left:0}
+.on{align-items:flex-start;text-align:left;min-width:150px}
+.mul{display:none}
+.corow{display:grid;grid-template-columns:1fr 1fr;gap:8px;justify-items:start}
+.corow>.on{grid-column:1/-1;order:-1;margin:0}
+.corow .lnk,.corow .lnk:first-child{justify-content:flex-start}
+.corow .lnk i{display:none}
+.corow .lnk .on{min-width:0}}
 .ladder{display:grid;gap:0;margin-top:12px}
 .rung{display:grid;grid-template-columns:150px 170px minmax(0,1fr);gap:6px 18px;align-items:center;padding:12px 0;border-top:2px dashed var(--line)}
 .rung h3{color:var(--c)}
@@ -157,7 +241,7 @@ section[id]{scroll-margin-top:70px}
 .views{margin-top:16px}
 summary{cursor:pointer;font-family:Kalam,cursive;font-size:24px;font-weight:700;min-height:44px;padding-top:6px}
 .peek{display:none}
-footer{margin-top:28px;border-top:12px solid var(--frame);background:color-mix(in srgb,var(--frame) 30%,var(--bg))}
+footer{margin-top:28px;border-top:12px solid var(--frame);background:color-mix(in srgb,var(--frame) 30%,var(--panel))}
 footer .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding-top:14px;padding-bottom:22px}
 footer p{color:var(--mute);font-size:14px;max-width:62ch}
 @keyframes beat{0%,55%,100%{transform:scale(1)}22%{transform:scale(var(--sq,.88))}}
@@ -185,11 +269,15 @@ footer p{color:var(--mute);font-size:14px;max-width:62ch}
     <select id="scn"></select>
     <button class="btn" id="undo" type="button">Undo</button>
     <button class="btn" id="reset" type="button">Reset patient</button>
+    <div class="theme" role="group" aria-label="Colour theme">
+      <button type="button" data-th="light" aria-label="Light mode" title="Light mode"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></g></svg></button>
+      <button type="button" data-th="dark" aria-label="Dark mode" title="Dark mode"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20 14.6A8.5 8.5 0 1 1 9.4 4a6.8 6.8 0 0 0 10.6 10.6z" fill="currentColor"/></svg></button>
+    </div>
   </div>
 </header>
 
 <main class="wrap">
-  <nav class="jump" aria-label="Sections"><a href="#board-sec">Board</a><a href="#head-to-toe">Head to toe</a><a href="#kidneys">Kidneys</a><a href="#ekg-leads">EKG leads</a><a href="#equations">Equations</a></nav>
+  <nav class="jump" aria-label="Sections"><a href="#board-sec">Board</a><a href="#co-tree">CO tree</a><a href="#head-to-toe">Head to toe</a><a href="#kidneys">Kidneys</a><a href="#ekg-leads">EKG leads</a><a href="#equations">Equations</a></nav>
   <div class="main" id="board-sec">
     <section class="card boardcard" aria-label="Circulation board">
       <div class="verdict"><span class="mk" id="vName">Warm and dry</span><span id="vText">Perfusion looks adequate.</span></div>
@@ -223,9 +311,24 @@ footer p{color:var(--mute);font-size:14px;max-width:62ch}
     <section class="card"><h3 style="color:var(--red)">Oxygen curve</h3><p>Hemoglobin loads in the lungs (red dot) and unloads in the tissues (blue dot).</p><div class="fig chart"><svg id="cOdc" role="img" aria-label="Oxyhemoglobin dissociation curve"></svg></div></section>
   </div>
 
+  <section class="card sec" id="co-tree">
+    <h2 style="color:var(--green)">The cardiac output tree</h2>
+    <p class="sub">Every number on the board hangs off one equation: <b>CO = HR × SV</b>. Stroke volume splits into preload, contractility and afterload, and each of those is something you can measure. Follow the coloured boxes to find what is driving this patient. Tap any box for causes and fixes.</p>
+    <div class="why" id="tWhy" aria-live="polite"></div>
+    <div class="treewrap">
+      <ul class="otree" id="oTree"></ul>
+    </div>
+    <div class="tkey"><span><b class="s-ok"></b>In range</span><span><b class="s-warn"></b>Off a little</span><span><b class="s-bad"></b>Way off</span><span><b class="hotk"></b>Driving the problem</span></div>
+    <div class="odet" id="oDet"></div>
+  </section>
+
   <section class="card sec" id="head-to-toe">
     <h2>Head to toe: does each organ get enough?</h2>
     <p class="sub">The same heart, vessels and blood serve every organ, but each one cares about a different pressure. Follow this patient from brain to fingertips.</p>
+    <div class="order"><span class="mk">When perfusion fails, organs complain in order:</span>
+      <ol><li style="--c:var(--orange)"><b>First</b> Skin: cool, clammy, pale, ashen or cyanotic. Gut: fewer bowel sounds, more NG output.</li>
+      <li style="--c:var(--red)"><b>Then</b> Kidneys: concentrated urine, low output, rising BUN, creatinine and K. Liver: rising ALT, AST and clotting times. Lungs: faster, harder breathing, falling SpO₂.</li>
+      <li style="--c:var(--purple)"><b>Last</b> Brain: confusion, falling LOC, slow pupils. Heart: tachycardia or bradycardia, ectopy, ST changes, chest pain.</li></ol></div>
     <div class="ladder" id="ladder"></div>
   </section>
 
@@ -390,7 +493,7 @@ function compute(s){
     phv=clamp(6.1+Math.log10(hco3/(.03*paco2)),6.8,7.7);
     const C=1.6*Math.pow(1100/svr,.3),pp=clamp(sv/C,8,90);
     const pad=pcwp+.35*co*pvr+1,pas=Math.max(pad+6,3*mpap-2*pad);
-    o={hr,sv,co,ci,svi:sv/BSA,svr,map,sbp:map+2*pp/3,dbp:map-pp/3,pp,cvp,pcwp,mpap,pas,pad,pvr,pvrd:pvr*80,paco2,pao2,spo2:sat,p50,cao2,do2i,vo2,vo2i:vo2/BSA,o2er:vo2/(co*cao2*10),svo2,pvo2:po2Of(svo2,p50),lac,hco3,ph:phv,hgb:s.hgb,si:hr/(map+2*pp/3),cpo:map*co/451,volEff,fio2:s.fio2,rvF,pre,svrM};
+    o={cEff,hr,sv,co,ci,svi:sv/BSA,svr,map,sbp:map+2*pp/3,dbp:map-pp/3,pp,cvp,pcwp,mpap,pas,pad,pvr,pvrd:pvr*80,paco2,pao2,spo2:sat,p50,cao2,do2i,vo2,vo2i:vo2/BSA,o2er:vo2/(co*cao2*10),svo2,pvo2:po2Of(svo2,p50),lac,hco3,ph:phv,hgb:s.hgb,si:hr/(map+2*pp/3),cpo:map*co/451,volEff,fio2:s.fio2,rvF,pre,svrM};
   }
   const p=o,rpp=p.map-p.cvp;
   const auto=rpp>=70?1:rpp>=50?.25+.75*(rpp-50)/20:Math.max(0,.25*(rpp-35)/15);
@@ -400,6 +503,7 @@ function compute(s){
   p.uo=clamp(1.1*auto*clamp(p.ci/2.5,.45,1.1)*cong*(p.volEff<.8?.5+.6*p.volEff:1),0,2);
   p.cpp=p.map-10;p.copp=p.dbp-p.pcwp;p.rpp2=p.hr*p.sbp;p.pf=p.pao2/(p.fio2/100);
   p.gut=clamp(100*p.ci/2.9*Math.min(1,1400/p.svr)*Math.min(1,p.map/65)/Math.max(1,p.svrM*.8),5,115);
+  {const e=Math.exp(-2.2*(p.pre-.2)),st=Math.max(.05,(1-e)/(1-Math.exp(-1.76))),sl=2.2*e/(1-Math.exp(-1.76));p.svv=clamp(3+11*Math.pow(sl/st,.7),3,28)}
   p.crt=clamp(2+Math.max(0,2.5-p.ci)*1.6+Math.max(0,p.svr-1300)/500-Math.max(0,800-p.svr)/400,1,7);
   return p;
 }
@@ -687,7 +791,7 @@ function updEq(p){
   const R=[
     ['Heart rate',fx(p.hr),'60–100','bpm'],['Blood pressure',fx(p.sbp)+'/'+fx(p.dbp),'90–140 / 60–90','mmHg'],['Mean arterial pressure',fx(p.map),'70–105','mmHg'],['Pulse pressure',fx(p.pp),'30–50','mmHg'],
     ['Cardiac output',fx(p.co,1),'4–8','L/min'],['Cardiac index',fx(p.ci,2),'2.5–4.0','L/min/m²'],['Stroke volume',fx(p.sv),'60–100','mL'],['Stroke volume index',fx(p.svi),'33–47','mL/m²'],
-    ['CVP',fx(p.cvp),'2–8','mmHg'],['PA pressure',fx(p.pas)+'/'+fx(p.pad)+' ('+fx(p.mpap)+')','15–30 / 4–12 (9–18)','mmHg'],['PCWP',fx(p.pcwp),'6–12','mmHg'],
+    ['CVP',fx(p.cvp),'2–8','mmHg'],['Stroke volume variation',fx(p.svv),'<13','%'],['PA pressure',fx(p.pas)+'/'+fx(p.pad)+' ('+fx(p.mpap)+')','15–30 / 4–12 (9–18)','mmHg'],['PCWP',fx(p.pcwp),'6–12','mmHg'],
     ['SVR',fx(p.svr),'800–1200','dyn·s/cm⁵'],['PVR',fx(p.pvrd),'<250','dyn·s/cm⁵'],['Cardiac power output',fx(p.cpo,2),'≈1.0 (shock <0.6)','W'],
     ['SpO₂',fx(p.spo2),'94–100','%'],['PaO₂',fx(p.pao2),'80–100 on room air','mmHg'],['PaCO₂',fx(p.paco2),'35–45','mmHg'],['pH',fx(p.ph,2),'7.35–7.45',''],['HCO₃⁻',fx(p.hco3),'22–26','mmol/L'],
     ['Hemoglobin',fx(p.hgb,1),'12–17','g/dL'],['CaO₂',fx(p.cao2,1),'16–22','mL/dL'],['DO₂I',fx(p.do2i),'500–600','mL/min/m²'],['VO₂I',fx(p.vo2i),'110–160','mL/min/m²'],['O₂ extraction',fx(p.o2er*100),'22–30','%'],
@@ -978,17 +1082,136 @@ function makeHeart3D(){
 }
 let H3=null;try{H3=makeHeart3D()}catch(e){H3=null}
 if(H3){$('cor').style.display='none';document.querySelector('.heartfig').classList.add('is3d')}else{$('h3d').style.display='none';$('views3d').style.display='none';$('cap3d').style.display='none'}
-new MutationObserver(()=>H3&&H3.theme()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+new MutationObserver(()=>{H3&&H3.theme();syncTheme()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+/* ---------- sun / moon toggle ---------- */
+const TKEY='hemo-wb-theme',darkMQ=matchMedia('(prefers-color-scheme: dark)');
+function effTheme(){const t=document.documentElement.dataset.theme;return t==='dark'||t==='light'?t:(darkMQ.matches?'dark':'light')}
+function syncTheme(){const t=effTheme();document.querySelectorAll('.theme [data-th]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.th===t)))}
+try{const t=localStorage.getItem(TKEY);if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}
+syncTheme();darkMQ.addEventListener?.('change',syncTheme);
+document.querySelector('.theme').addEventListener('click',e=>{const b=e.target.closest('[data-th]');if(!b)return;document.documentElement.dataset.theme=b.dataset.th;try{localStorage.setItem(TKEY,b.dataset.th)}catch(e){}});
 
 /* ---------- tray ---------- */
 $('tray').innerHTML=['--blue','--red','--green','--purple','--orange','--ink'].map((c,i)=>{const x=4+i*38,y=i%2?14:10;return `<g transform="rotate(${i%2?-3:2} ${x+16} ${y+8})"><rect x="${x}" y="${y}" width="26" height="12" rx="3" fill="var(${c})"/><rect x="${x+26}" y="${y+1}" width="7" height="10" rx="2" fill="var(--panel)" stroke="var(--mute)"/><rect x="${x+2}" y="${y+2}" width="10" height="3" rx="1.5" fill="#fff" opacity=".35"/></g>`}).join('');
 
+
+/* ---------- cardiac output tree ---------- */
+const lvl=(v,lo,hi,blo,bhi)=>v<blo?['low','bad']:v<lo?['low','warn']:v>bhi?['high','bad']:v>hi?['high','warn']:['ok','ok'];
+const ARW={low:' ▼',high:' ▲',ok:'',split:''};
+const TN={
+ co:{n:'Cardiac output',u:'L/min',nm:'4–8 L/min · CI 2.5–4.2',v:p=>fx(p.co,1),st:p=>lvl(p.ci,2.5,4.2,2,5.5),big:1,
+   d:'The amount of blood the heart pumps out per minute. It is the top of the tree: everything below it either sets the rate or sets how much leaves with each beat.',
+   up:['Faster rate (to a point)','Bigger stroke volume: more filling, stronger squeeze, less afterload'],dn:['Slow or chaotic rhythm','Anything that shrinks stroke volume'],
+   lo:['Find which branch is low (HR or SV) and treat that branch, not the number'],hi:['High output with low MAP points to dilated vessels (sepsis): look at SVR']},
+ hr:{n:'Heart rate',u:'bpm',nm:'60–100',v:p=>fx(p.hr),st:p=>lvl(p.hr,60,100,48,130),
+   d:'Beats per minute. Rate compensates for stroke volume: when SV falls, the sympathetic system speeds the heart up to hold CO.',
+   up:['Low SV: hypovolemia, hypotension (baroreflex)','Sympathetic drive: pain, fear, fever, exercise','Drugs: epinephrine, dobutamine, atropine'],dn:['Athletes: a strong heart with a big SV needs fewer beats','Heart block, inferior MI, sick sinus','Beta blockers, calcium channel blockers'],
+   hi:['Non-compensatory tachycardia: beta blockers, calcium channel blockers, adenosine, cardioversion','VT: lidocaine or amiodarone, cardioversion','But never slow a tachycardia that is compensating for low SV: fix the SV'],
+   lo:['Atropine, dopamine, epinephrine','Transcutaneous or transvenous pacing'],
+   tr:{lo:[['Pace at 80',s=>{s.hr=80},'Pacing sets the rate directly. CO rises if SV holds.','hr'],['Start epinephrine 0.05',s=>{s.epi=.05},'β1 raises rate and squeeze.','epi']],hi:[['Rate control to 75',s=>{s.hr=75},'Slower rate means longer filling time, so each beat fills more.','hr']]}},
+ sv:{n:'Stroke volume',u:'mL',nm:'60–120 mL/beat',v:p=>fx(p.sv),st:p=>lvl(p.sv,60,120,40,140),
+   d:'The amount of blood ejected from the left ventricle with each beat. Three things set it: preload (the stretch), contractility (the squeeze) and afterload (what it squeezes against).',
+   up:['More preload, up the Starling curve','Stronger contractility','Lower afterload'],dn:['Empty tank (bleeding, dehydration)','Weak muscle (MI, cardiomyopathy)','High afterload, tamponade, very fast rates'],
+   lo:['Work down the tree: is it preload, contractility or afterload?'],hi:['Usually fine; a slow HR with a big SV is the athlete pattern']},
+ pre:{n:'Preload',u:'',nm:'stretch before the squeeze',v:p=>({low:'Low',high:'High',ok:'OK',split:'R high, L low'})[preSt(p)[0]],st:p=>preSt(p),
+   d:'The amount of blood in the ventricle before it contracts. More stretch means a stronger next beat (Frank–Starling law), until the curve flattens.',
+   up:['Blood volume: fluids, blood, kidney failure','Distribution: venoconstriction, legs up','Atrial contraction (the atrial kick)'],dn:['Bleeding, dehydration, diuresis','Venodilation: sepsis, nitroglycerin, high PEEP','Losing the atrial kick (atrial fibrillation)'],
+   hi:['Remove fluid: diuretics, dialysis or CRRT','Venodilators: nitroglycerin'],lo:['Replace volume: blood, crystalloids, colloids'],
+   tr:{lo:[['Give 500 mL fluid',s=>ACTS.volume[0].run(s),ACTS.volume[0].m,'fluid'],['Give 1 unit blood',s=>ACTS.volume[1].run(s),ACTS.volume[1].m,'blood']],hi:[['Diurese 1 L',s=>ACTS.volume[3].run(s),ACTS.volume[3].m,'diurese'],['Start nitroglycerin 60',s=>{s.ntg=60},'Venodilation pools blood in the veins and lowers filling pressures.','ntg']]}},
+ con:{n:'Contractility',u:'',nm:'force of the squeeze',v:p=>fx(p.cEff*100)+'%',st:p=>lvl(p.cEff,.8,1.45,.55,2.2),
+   d:'The force of the squeeze, separate from how full the heart is. A stronger squeeze raises SV but also raises myocardial O₂ demand; a weaker squeeze lowers both.',
+   up:['Sympathetic drive, epinephrine, dobutamine, milrinone'],dn:['MI, cardiomyopathy, myocarditis','Acidosis, hypoxia, sepsis','Beta blockers, calcium channel blockers'],
+   hi:['Beta blockers or calcium channel blockers lower O₂ demand (for example after MI)'],lo:['Increase stretch: optimise preload first','Increase strength: inotropes (dobutamine, milrinone, epinephrine)','Offer support: IABP, Impella, ventricular assist devices'],
+   tr:{lo:[['Start dobutamine 5',s=>{s.dobut=5},'β1 inotrope: stronger squeeze, some dilation.','dobut'],['Start milrinone 0.25',s=>{s.milr=.25},'Inodilator: stronger squeeze and lower SVR and PVR.','milr']],hi:[['Give a beta blocker',s=>{s.hr=Math.max(45,s.hr-15);s.contr=rd(clamp(s.contr*.85,.2,1.6),2)},'Slower rate and a gentler squeeze lower myocardial O₂ demand.','contr']]}},
+ aft:{n:'Afterload',u:'',nm:'what the heart pushes against',v:p=>({low:'Low',high:'High',ok:'OK'})[aftSt(p)[0]],st:p=>aftSt(p),
+   d:'The resistance the ventricle has to overcome to eject blood. SVR is the left heart’s afterload; PVR is the right heart’s.',
+   up:['Stiff aorta (low compliance), hypertension, aortic stenosis','Vasoconstriction: cold, shock compensation, pressors','Thick blood (high viscosity, polycythemia)'],dn:['Vasodilation: sepsis, anaphylaxis, neurogenic shock','Vasodilators: nitroprusside, nicardipine, milrinone','Anemia (thin blood)'],
+   hi:['Vasodilators: nitroglycerin, nitroprusside (nipride), nicardipine','Mechanical: intra-aortic balloon pump (IABP)'],lo:['Vasopressors: norepinephrine, vasopressin, phenylephrine']},
+ cvp:{n:'CVP',u:'mmHg',nm:'2–8 (right atrium)',v:p=>fx(p.cvp),st:p=>lvl(p.cvp,2,8,1,14),
+   d:'Right atrial pressure: the filling pressure of the right heart and a stand-in for venous return (right-sided preload).',
+   up:['Fluid overload','Cardiac tamponade','Right heart dysfunction: RV infarct, PE, pulmonary hypertension'],dn:['Dehydration or volume loss','Venodilation'],
+   hi:['Remove fluid or treat the RV problem; in tamponade, drain the pericardium'],lo:['Replace volume'],
+   tr:{lo:[['Give 500 mL fluid',s=>ACTS.volume[0].run(s),ACTS.volume[0].m,'fluid']],hi:[['Diurese 1 L',s=>ACTS.volume[3].run(s),ACTS.volume[3].m,'diurese']]}},
+ pcwp:{n:'PCWP',u:'mmHg',nm:'6–12 (left atrium)',v:p=>fx(p.pcwp),st:p=>lvl(p.pcwp,6,12,4,18),
+   d:'Pulmonary capillary wedge pressure from the Swan (PA catheter): it estimates left atrial pressure, the left heart’s preload.',
+   up:['LV failure, volume overload','Mitral valve disease, tamponade'],dn:['Hypovolemia','RV failure (the RV cannot deliver blood to the left side)'],
+   hi:['Over 18: fluid moves into the lungs. Diuretics, venodilators, then inotropes if the LV is weak'],lo:['Volume, if the RV can handle it'],
+   tr:{lo:[['Give 500 mL fluid',s=>ACTS.volume[0].run(s),ACTS.volume[0].m,'fluid']],hi:[['Diurese 1 L',s=>ACTS.volume[3].run(s),ACTS.volume[3].m,'diurese'],['Start nitroglycerin 60',s=>{s.ntg=60},'Venodilation lowers PCWP.','ntg']]}},
+ svv:{n:'SVV',u:'%',nm:'under 13% (FloTrac)',v:p=>fx(p.svv),st:p=>p.svv>18?['high','bad']:p.svv>13?['high','warn']:['ok','ok'],
+   d:'Stroke volume variation from a FloTrac on the arterial line. Breathing changes filling a little; if SV swings with each breath, the heart is on the steep part of the Starling curve and will respond to fluid.',
+   up:['Low preload: the heart is fluid responsive'],dn:['Full tank: the curve is flat, so more fluid will not raise SV'],
+   hi:['Over 13%: likely fluid responsive, so a bolus should raise SV'],lo:['Under 13%: fluid probably will not help; look at contractility or afterload'],
+   tr:{hi:[['Give 500 mL fluid',s=>ACTS.volume[0].run(s),ACTS.volume[0].m,'fluid']]}},
+ svr:{n:'SVR',u:'dyn',nm:'800–1200',v:p=>fx(p.svr),st:p=>lvl(p.svr,800,1200,600,1800),
+   d:'Systemic vascular resistance: how tight the body’s arterioles are. Under 800 the vessels are dilated; over 1200 they are clamped down.',
+   up:['Compensation for low CO (hypovolemic and cardiogenic shock)','Hypertension, cold, vasopressors'],dn:['Sepsis, anaphylaxis, neurogenic shock','Vasodilators'],
+   hi:['Nitroprusside, nicardipine; IABP to unload the LV'],lo:['Vasopressors: norepinephrine, then vasopressin'],
+   tr:{hi:[['Start nitroprusside 0.5',s=>{s.snp=.5},'Arterial dilation drops afterload; a failing LV ejects more.','snp']],lo:[['Start norepinephrine 0.1',s=>{s.norepi=.1},'α1 tightens the arterioles: SVR and MAP rise.','norepi'],['Add vasopressin 0.03',s=>{s.vaso=.03},'V1 vasoconstriction spares catecholamine dose.','vaso']]}},
+ pvr:{n:'PVR',u:'dyn',nm:'under 250 (under 3 WU)',v:p=>fx(p.pvrd),st:p=>lvl(p.pvrd,0,250,0,400),
+   d:'Pulmonary vascular resistance: the right ventricle’s afterload. It is much lower than SVR because the lung circulation is a low-pressure system.',
+   up:['Pulmonary embolism','Hypoxia (lung vessels constrict), ARDS, high PEEP','Pulmonary hypertension'],dn:['Oxygen, milrinone, inhaled nitric oxide'],
+   hi:['Treat the cause: oxygen, clot removal; milrinone or inhaled pulmonary vasodilators to help the RV'],lo:['Rarely a problem'],
+   tr:{hi:[['Start milrinone 0.25',s=>{s.milr=.25},'Milrinone dilates lung vessels and helps the RV squeeze.','milr'],['FiO₂ 100%',s=>{s.fio2=100},'Oxygen relaxes hypoxic lung vessels.','fio2']]}},
+ map:{n:'MAP',u:'mmHg',nm:'65–100',v:p=>fx(p.map),st:p=>lvl(p.map,65,100,55,120),
+   d:'Mean arterial pressure = CO × SVR ÷ 80 + CVP. Pressure is flow times resistance, so a normal MAP can hide a low CO if SVR is clamped down.',
+   up:['Higher CO or higher SVR'],dn:['Low CO or low SVR'],hi:['Lower afterload: vasodilators'],lo:['Decide which half is low: CO (fluid, inotrope) or SVR (pressor)'],
+   tr:{lo:[['Start norepinephrine 0.1',s=>{s.norepi=.1},'α1 tightens the arterioles: SVR and MAP rise.','norepi']],hi:[['Start nitroprusside 0.5',s=>{s.snp=.5},'Arterial dilation drops MAP and afterload.','snp']]}},
+ svo2:{n:'SvO₂',u:'%',nm:'65–75',v:p=>fx(p.svo2),st:p=>lvl(p.svo2,65,75,55,85),
+   d:'Mixed venous O₂ saturation: the oxygen left in the blood after the body has taken what it needs. It tells you whether CO is enough for this body right now.',
+   up:['More O₂ delivery','Less O₂ use, or tissues that cannot extract it: sepsis, liver disease, hyperthyroidism'],dn:['Less delivery: low CO, anemia, hypoxemia','More demand: fever, shivering, seizures, work of breathing'],
+   hi:['High SvO₂ in shock is a warning: think sepsis and look at lactate'],lo:['Raise delivery (CO, Hgb, SpO₂) or lower demand (cool, sedate, ventilate)']}
+};
+function preSt(p){const c=lvl(p.cvp,2,8,1,14),w=lvl(p.pcwp,6,12,4,18);if(c[0]==='high'&&p.pcwp<10)return['split','bad'];if(c[0]==='high'||w[0]==='high')return['high',c[1]==='bad'||w[1]==='bad'?'bad':'warn'];if(c[0]==='low'&&w[0]==='low'||p.svv>15)return['low',c[1]==='bad'&&w[1]==='bad'||p.svv>20?'bad':'warn'];return['ok','ok']}
+function aftSt(p){const a=lvl(p.svr,800,1200,600,1800),b=lvl(p.pvrd,0,250,0,400);if(b[0]==='high'&&(a[0]!=='high'||b[1]==='bad'))return b;return a}
+const TREE=['co',[['hr'],['sv',[['pre',[['cvp'],['pcwp'],['svv']]],['con'],['aft',[['svr'],['pvr']]]]]]];
+let tSel='co';
+function whyChain(p){
+  const S_=k=>TN[k].st(p),out=[],hot=new Set();const ci=p.ci,lowCO=ci<2.5,hiCO=ci>4.2;
+  const sv=S_('sv'),hr=S_('hr'),pre=S_('pre'),con=S_('con'),aft=S_('aft');
+  if(lowCO){hot.add('co');out.push(`<b>CO is low</b> (${fx(p.co,1)} L/min, CI ${fx(ci,1)}).`);
+    if(sv[0]==='low'){hot.add('sv');out.push(`It is low because <b>stroke volume is low</b> (${fx(p.sv)} mL per beat).`);
+      const r=[];
+      if(pre[0]==='low'){hot.add('pre');if(p.cvp<2)hot.add('cvp');if(p.pcwp<6)hot.add('pcwp');if(p.svv>13)hot.add('svv');r.push(`<b>preload is low</b>: CVP ${fx(p.cvp)}, PCWP ${fx(p.pcwp)}, SVV ${fx(p.svv)}%. The tank is empty, so there is little to stretch.`)}
+      if(p.cvp>12&&p.pcwp<12){hot.add('cvp');hot.add('pcwp');hot.add('pre');if(p.pvrd>250){hot.add('pvr');hot.add('aft')}r.push(`<b>the right heart is stuck</b>: CVP ${fx(p.cvp)} is high but PCWP ${fx(p.pcwp)} is not, so blood is not reaching the left side. Check PVR (${fx(p.pvrd)}) and RV function.`)}
+      if(Math.abs(p.cvp-p.pcwp)<4&&p.cvp>14){hot.add('cvp');hot.add('pcwp');r.push('CVP and PCWP are high and almost equal: <b>something is squeezing the heart from outside</b> (tamponade).')}
+      if(con[0]==='low'){hot.add('con');r.push(`<b>contractility is weak</b> (${fx(p.cEff*100)}% of normal)${p.pcwp>18?`, so blood backs up into the lungs (PCWP ${fx(p.pcwp)})`:''}.`)}
+      let comp='';if(p.svr>1300){if(con[0]==='low'||p.svr>1700){hot.add('aft');hot.add('svr');r.push(`<b>afterload is high</b> (SVR ${fx(p.svr)}): the LV is squeezing against clamped vessels${con[0]==='low'?', which a weak heart tolerates badly':''}.`)}else comp=`SVR ${fx(p.svr)} is high too: the vessels are clamping down to hold MAP. That is compensation, not the cause.`}
+      if(p.hr>130){hot.add('hr');r.push(`<b>the rate is so fast</b> (${fx(p.hr)}) that the heart has no time to fill.`)}
+      if(r.length)out.push('Stroke volume is down because '+r.join(' Also, '));if(comp)out.push(comp);
+      if(p.hr>100&&p.hr<=130)out.push(`<b>Heart rate is ${fx(p.hr)}</b>: that is compensation. Low SV means high HR. Fix the SV and the rate will settle.`)}
+    else if(hr[0]==='low'){hot.add('hr');out.push(`It is low because <b>heart rate is low</b> (${fx(p.hr)}). Stroke volume (${fx(p.sv)} mL) cannot make up the difference.`)}}
+  else if(hiCO){out.push(`<b>CO is high</b> (${fx(p.co,1)} L/min).`);if(p.svr<800){hot.add('aft');hot.add('svr');out.push(`<b>SVR is low</b> (${fx(p.svr)}): vessels are dilated, so the heart pumps hard into a wide-open circuit. That is the warm, distributive pattern.`)}}
+  else out.push(`<b>CO is in range</b> (${fx(p.co,1)} L/min, CI ${fx(ci,1)}): rate × stroke volume is doing its job.`);
+  if(!lowCO&&p.hr>100){hot.add('hr');out.push(`<b>Heart rate is ${fx(p.hr)}</b>: ${p.sv<60?'it is making up for a smaller stroke volume (low SV = high HR) and helping hold pressure':'sympathetic drive (pain, fever, stress or a falling MAP) is speeding it up'}.`)}
+  if(!lowCO&&!hiCO&&p.svr<800){hot.add('aft');hot.add('svr');out.push(`But <b>SVR is low</b> (${fx(p.svr)}), so the same flow makes less pressure.`)}
+  if(!lowCO&&p.pcwp>18){hot.add('pre');hot.add('pcwp');out.push(`<b>PCWP is ${fx(p.pcwp)}</b>: output is holding, but the filling pressure is high enough to push fluid into the lungs.`)}
+  if(p.map<65){hot.add('map');out.push(`<b>MAP is ${fx(p.map)}</b>: pressure = CO × SVR, and ${p.svr<800?'SVR':lowCO?'CO':'both'} is too low to hold it.`)}
+  else if(p.map>110){hot.add('map');out.push(`<b>MAP is ${fx(p.map)}</b>: high SVR raises pressure and afterload together.`)}
+  if(p.svo2<65){hot.add('svo2');out.push(`<b>SvO₂ is ${fx(p.svo2)}%</b>: the body is pulling extra O₂ out of each pass. Delivery is not keeping up with demand.`)}
+  else if(p.svo2>78&&(p.lac>2||p.map<65)){hot.add('svo2');out.push(`<b>SvO₂ is ${fx(p.svo2)}%</b> despite shock: tissues are not using the O₂ they get. Think sepsis.`)}
+  if(out.length===1&&!lowCO&&!hiCO)out.push('Everything downstream is in range too. Break something with the sliders and watch which boxes light up.');
+  return {out,hot}}
+function nodeHTML(k,p,hot,extra=''){const t=TN[k],[d,sev]=t.st(p);return `<button type="button" class="on s-${sev}${hot.has(k)?' hot':''}${t.big?' big':''}" data-n="${k}" aria-pressed="${tSel===k}">${extra}<b>${t.n}</b><span class="v">${t.v(p)}${t.u?` <i>${t.u}</i>`:''}${ARW[d]}</span><small>${t.nm}</small></button>`}
+function updTree(p){
+  const {out,hot}=whyChain(p);
+  $('tWhy').innerHTML=`<span class="mk">Why?</span><ol>${out.map(x=>`<li>${x}</li>`).join('')}</ol>`;
+  const li=(n,first)=>{const [k,kids]=n;const me=nodeHTML(k,p,hot,k==='sv'?'<span class="mul" aria-hidden="true">×</span>':'');return `<li class="${hot.has(k)?'hot':''}">${k==='co'?`<div class="corow"><span class="lnk">${nodeHTML('map',p,hot)}<i>←<br>× SVR</i></span>${me}<span class="lnk"><i>→<br>delivers O₂</i>${nodeHTML('svo2',p,hot)}</span></div>`:me}${kids?`<ul>${kids.map(x=>li(x)).join('')}</ul>`:''}</li>`};
+  $('oTree').innerHTML=li(TREE);
+  updDet(p)}
+function updDet(p){const t=TN[tSel],[d,sev]=t.st(p),tr=t.tr||{};
+  const list=a=>`<ul>${a.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+  const fix=(c,h,items,tries)=>`<div class="fix" style="--c:var(${c})"><h4>${h}</h4>${list(items)}${tries&&tries.length?`<div class="tries">${tries.map((x,i)=>`<button type="button" class="btn sm" data-try="${h.startsWith('If high')?'hi':'lo'}" data-i="${i}">Try: ${x[0]}</button>`).join('')}</div>`:''}</div>`;
+  const now=d==='ok'?'in range':d==='high'?'high':d==='split'?'right side full, left side empty':'low';
+  $('oDet').innerHTML=`<div class="s-${sev}"><h3>${t.n}: ${t.v(p)}${t.u?' '+t.u:''} <small style="font-size:15px;color:var(--mute);font-family:Nunito,sans-serif">(${now}; normal ${t.nm})</small></h3><p class="lead2">${t.d}</p><h4>Pushes it up</h4>${list(t.up)}<h4>Pulls it down</h4>${list(t.dn)}</div>
+  <div>${fix(d==='high'||d==='split'?'--red':'--mute','If high: what we do',t.hi||[],tr.hi)}${fix(d==='low'||d==='split'?'--blue':'--mute','If low: what we do',t.lo||[],tr.lo)}</div>`}
+$('oTree').parentElement.parentElement.addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(b){tSel=b.dataset.n;updTree(compute(S));return}
+  const t=e.target.closest('[data-try]');if(!t)return;const x=(TN[tSel].tr||{})[t.dataset.try][+t.dataset.i];const b0=clone(S);x[1](S);commit(b0,x[0],x[2],x[3])});
 /* ---------- render + events ---------- */
 function render(full=true){
   const p=compute(S);
   syncCtl();updBoard(p);updStrip(p);updGoals(p);
   drawRhythm(p);
-  if(full){drawStar(p);drawFor(p);drawOdc(p);updEq(p);updLadder(p);updKid(p)}
+  if(full){drawStar(p);drawFor(p);drawOdc(p);updEq(p);updLadder(p);updKid(p);updTree(p)}
   save();
 }
 function commit(before,what,mech,key){
