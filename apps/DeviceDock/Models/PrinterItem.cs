@@ -12,11 +12,14 @@ public sealed class PrinterItem : DeviceItemBase
     private int _jobCount;
     private string _state = "Ready";
 
-    public PrinterItem(string name) => Name = name;
+    public PrinterItem(string name) : base(DeviceType.Printer) => Name = name;
 
     public string Name { get; }
 
-    public string Glyph => "";
+    public override string DisplayName => Name;
+
+    /// <summary>A printer counts as connected when Windows can reach it (it isn't offline).</summary>
+    public override bool IsConnectedNow => !IsOffline;
 
     public bool IsDefault
     {
@@ -35,7 +38,7 @@ public sealed class PrinterItem : DeviceItemBase
     public bool IsOffline
     {
         get => _isOffline;
-        set { if (Set(ref _isOffline, value)) Raise(nameof(StatusText)); }
+        set { if (Set(ref _isOffline, value)) { Raise(nameof(StatusText)); Raise(nameof(IsConnectedNow)); } }
     }
 
     public bool IsNetwork

@@ -1,9 +1,11 @@
 using System;
+using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Data;
 using System.Windows.Interop;
 using System.Windows.Media.Imaging;
 using DeviceDock.Models;
@@ -23,6 +25,46 @@ public partial class MainWindow : Window
         DataContext = hub;
         SetWindowIcon();
         RefreshStartupCheckBox();
+
+        _connected = CreateDeviceView(connected: true);
+        _notConnected = CreateDeviceView(connected: false);
+        ConnectedList.ItemsSource = _connected;
+        NotConnectedList.ItemsSource = _notConnected;
+        ConnectedList.GroupStyle.Add((GroupStyle)FindResource("DeviceGroupStyle"));
+        NotConnectedList.GroupStyle.Add((GroupStyle)FindResource("DeviceGroupStyle"));
+        UpdateSectionCounts();
+    }
+
+    private readonly ListCollectionView _connected;
+    private readonly ListCollectionView _notConnected;
+
+    /// <summary>
+    /// One of the two lists: connected or not connected devices, grouped by type and sorted by name.
+    /// "Live" filtering moves a device to the other list as soon as it connects or disconnects.
+    /// </summary>
+    private ListCollectionView CreateDeviceView(bool connected)
+    {
+        var view = new ListCollectionView(_hub.AllDevices)
+        {
+            Filter = item => ((DeviceItemBase)item).IsConnectedNow == connected,
+            IsLiveFiltering = true,
+            IsLiveSorting = true,
+        };
+        view.LiveFilteringProperties.Add(nameof(DeviceItemBase.IsConnectedNow));
+        view.LiveSortingProperties.Add(nameof(DeviceItemBase.DisplayName));
+        view.GroupDescriptions.Add(new PropertyGroupDescription(nameof(DeviceItemBase.GroupLabel)));
+        view.SortDescriptions.Add(new SortDescription(nameof(DeviceItemBase.GroupOrder), ListSortDirection.Ascending));
+        view.SortDescriptions.Add(new SortDescription(nameof(DeviceItemBase.DisplayName), ListSortDirection.Ascending));
+        ((INotifyCollectionChanged)view).CollectionChanged += (_, _) => UpdateSectionCounts();
+        return view;
+    }
+
+    private void UpdateSectionCounts()
+    {
+        ConnectedCountText.Text = _connected.Count.ToString();
+        NotConnectedCountText.Text = _notConnected.Count.ToString();
+        ConnectedEmptyText.Visibility = _connected.IsEmpty ? Visibility.Visible : Visibility.Collapsed;
+        NotConnectedEmptyText.Visibility = _notConnected.IsEmpty ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private static App CurrentApp => (App)Application.Current;

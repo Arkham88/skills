@@ -30,8 +30,12 @@ public sealed class BluetoothService : IDisposable
 
     public event EventHandler? RadioStateChanged;
 
-    /// <summary>Raised (on a background thread) when a device connects or disconnects.</summary>
-    public event EventHandler? ConnectionChanged;
+    /// <summary>
+    /// Raised on a background thread when a device connects (true) or disconnects (false).
+    /// The receiver applies the change to the item on the UI thread, because the window
+    /// regroups its lists when an item changes.
+    /// </summary>
+    public event Action<BluetoothDeviceItem, bool>? ConnectionChanged;
 
     public bool HasRadio => _radio != null;
 
@@ -107,15 +111,12 @@ public sealed class BluetoothService : IDisposable
             if (device == null) return null;
 
             var item = new BluetoothDeviceItem(info.Id, NameOf(info, device.Name), device.BluetoothAddress,
-                isLowEnergy: false, DeviceGlyphs.ForClassic(device.ClassOfDevice))
+                isLowEnergy: false, DeviceTypes.FromClassOfDevice(device.ClassOfDevice))
             {
                 IsConnected = device.ConnectionStatus == BluetoothConnectionStatus.Connected,
             };
             device.ConnectionStatusChanged += (d, _) =>
-            {
-                item.IsConnected = d.ConnectionStatus == BluetoothConnectionStatus.Connected;
-                ConnectionChanged?.Invoke(this, EventArgs.Empty);
-            };
+                ConnectionChanged?.Invoke(item, d.ConnectionStatus == BluetoothConnectionStatus.Connected);
             _known[info.Id] = (device, item);
             return item;
         }
@@ -139,15 +140,12 @@ public sealed class BluetoothService : IDisposable
             if (device == null) return null;
 
             var item = new BluetoothDeviceItem(info.Id, NameOf(info, device.Name), device.BluetoothAddress,
-                isLowEnergy: true, DeviceGlyphs.ForLowEnergy(device.Appearance))
+                isLowEnergy: true, DeviceTypes.FromAppearance(device.Appearance))
             {
                 IsConnected = device.ConnectionStatus == BluetoothConnectionStatus.Connected,
             };
             device.ConnectionStatusChanged += (d, _) =>
-            {
-                item.IsConnected = d.ConnectionStatus == BluetoothConnectionStatus.Connected;
-                ConnectionChanged?.Invoke(this, EventArgs.Empty);
-            };
+                ConnectionChanged?.Invoke(item, d.ConnectionStatus == BluetoothConnectionStatus.Connected);
             _known[info.Id] = (device, item);
             return item;
         }

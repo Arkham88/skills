@@ -36,6 +36,10 @@ public sealed class DeviceHub : ObservableObject, IDisposable
 
     public ObservableCollection<PrinterItem> Printers { get; } = new();
 
+    /// <summary>Bluetooth devices and printers together. The main window splits these into
+    /// "Connected devices" and "Not connected devices", grouped by type.</summary>
+    public ObservableCollection<DeviceItemBase> AllDevices { get; } = new();
+
     public bool HasBluetooth
     {
         get => _hasBluetooth;
@@ -99,8 +103,9 @@ public sealed class DeviceHub : ObservableObject, IDisposable
             UpdateRadio();
             await RefreshAsync(keepStatusMessage: true);
         });
-        _bluetooth.ConnectionChanged += (_, _) => _dispatcher.BeginInvoke(() =>
+        _bluetooth.ConnectionChanged += (item, connected) => _dispatcher.BeginInvoke(() =>
         {
+            item.IsConnected = connected;
             SortBluetoothDevices();
             StateChanged?.Invoke(this, EventArgs.Empty);
         });
@@ -143,6 +148,8 @@ public sealed class DeviceHub : ObservableObject, IDisposable
             {
                 problems.Add("Printers: " + ex.Message);
             }
+
+            Sync(AllDevices, BluetoothDevices.Cast<DeviceItemBase>().Concat(Printers).ToList());
 
             if (problems.Count > 0) StatusMessage = string.Join("  ", problems);
             else if (!keepStatusMessage) StatusMessage = $"Updated {DateTime.Now:t}";

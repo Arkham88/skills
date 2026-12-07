@@ -99,11 +99,14 @@ internal sealed class TrayIcon : IDisposable
 
             if (_hub.IsBluetoothOn)
             {
-                foreach (var device in _hub.BluetoothDevices)
-                    _menu.Items.Add(CreateDeviceItem(device));
+                // Same split as the window: connected devices first, then the rest.
+                var connected = _hub.BluetoothDevices.Where(d => d.IsConnected).ToList();
+                var notConnected = _hub.BluetoothDevices.Where(d => !d.IsConnected).ToList();
+                AddDeviceGroup("Connected", connected);
+                AddDeviceGroup("Not connected", notConnected);
 
                 if (_hub.BluetoothDevices.Count == 0)
-                    _menu.Items.Add(new ToolStripMenuItem("No paired devices") { Enabled = false });
+                    _menu.Items.Add(new ToolStripMenuItem("No Bluetooth devices yet") { Enabled = false });
             }
         }
         else
@@ -153,6 +156,14 @@ internal sealed class TrayIcon : IDisposable
         _menu.ResumeLayout();
     }
 
+    private void AddDeviceGroup(string heading, System.Collections.Generic.List<BluetoothDeviceItem> devices)
+    {
+        if (devices.Count == 0) return;
+        _menu.Items.Add(new ToolStripMenuItem(heading) { Enabled = false, Font = _boldFont });
+        foreach (var device in devices.OrderBy(d => d.GroupOrder).ThenBy(d => d.Name, StringComparer.CurrentCultureIgnoreCase))
+            _menu.Items.Add(CreateDeviceItem(device));
+    }
+
     private ToolStripMenuItem CreateAppearanceMenu()
     {
         var menu = new ToolStripMenuItem("Appearance");
@@ -169,7 +180,7 @@ internal sealed class TrayIcon : IDisposable
 
     private ToolStripMenuItem CreateDeviceItem(BluetoothDeviceItem device)
     {
-        var label = device.IsBusy ? $"{device.Name} — please wait…" : $"{device.Name} — {device.StatusText}";
+        var label = device.IsBusy ? $"{device.Name} — please wait…" : device.Name;
         return new ToolStripMenuItem(label, null, (_, _) => _ = _hub.ToggleConnectionAsync(device))
         {
             Checked = device.IsConnected,

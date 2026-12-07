@@ -10,7 +10,7 @@ the first time Windows asks for permission. Light and dark mode follow your Wind
 
 **From the tray icon** (right-click):
 - Turn Bluetooth on or off.
-- Click any paired Bluetooth device to connect or disconnect it. Connected devices have a check mark.
+- Click any Bluetooth device to connect or disconnect it. The menu lists connected devices first, then the others.
 - Pick your default printer in one click.
 - For each printer: pause/resume, clear the queue, or open the queue.
 - Open "Add a Bluetooth device" or "Add a printer".
@@ -21,10 +21,19 @@ Left-click the icon to open the main window. The icon is blue when Bluetooth is 
 Hover over it to see how many devices are connected and which printer is the default.
 
 **In the main window:**
-- **Bluetooth**: an on/off switch; each paired device with its status (Connected / Not connected) and **Connect/Disconnect** and **Forget** buttons.
-- **Printers**: each printer with its status, including a hint when something's wrong ("Offline (is it turned on?)"), and **Set default**, **Pause/Resume**, **Forget** and **More** (see what's printing, cancel waiting documents, print a test page) buttons.
+- **Bluetooth** on/off switch at the top.
+- **Connected devices**: everything ready to use right now, grouped by type
+  (Headphones & speakers, Keyboards, Mice, Game controllers, Phones, Printers, Computers, Other devices).
+- **Not connected devices**: devices the PC knows but that aren't connected (including printers that are
+  offline), grouped the same way. A device moves between the two lists by itself when it connects or disconnects.
+- Bluetooth devices have **Connect/Disconnect** and **Forget** buttons.
+- Printers show their status, with a hint when something's wrong ("Offline (is it turned on?)"), and have
+  **Set default**, **Pause/Resume**, **Forget** and **More** (see what's printing, cancel waiting documents,
+  print a test page) buttons.
 - **Forget** removes a device or printer from the PC after a Yes/No question. It can be added again later.
-- **Add a Bluetooth device / Add a printer**: lists nearby devices in pairing mode and network printers (WSD) with an **Add** button. Handles PIN and code-confirmation prompts.
+- **Add something new**: buttons to add a Bluetooth device or a printer. The Add window lists nearby devices
+  in pairing mode and network printers (WSD), shows their type when the device reports it, and handles PIN
+  and code-confirmation prompts.
 
 Closing the window keeps DeviceDock running in the tray. Use **Exit** in the tray menu to quit.
 Starting it a second time opens the existing window.

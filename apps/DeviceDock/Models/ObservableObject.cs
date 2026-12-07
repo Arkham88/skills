@@ -21,9 +21,28 @@ public abstract class ObservableObject : INotifyPropertyChanged
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 }
 
-/// <summary>A row in the UI that can show a "working…" state while an action runs.</summary>
+/// <summary>
+/// A device row in the main window (a Bluetooth device or a printer). It can show a "Please wait…"
+/// state while an action runs, and knows its type so the window can group it.
+/// </summary>
 public abstract class DeviceItemBase : ObservableObject
 {
+    protected DeviceItemBase(DeviceType type) => Type = type;
+
+    public DeviceType Type { get; }
+
+    /// <summary>The group heading, such as "Keyboards".</summary>
+    public string GroupLabel => DeviceTypes.GroupLabel(Type);
+
+    public int GroupOrder => DeviceTypes.Order(Type);
+
+    public string Glyph => DeviceTypes.Glyph(Type);
+
+    public abstract string DisplayName { get; }
+
+    /// <summary>Decides whether the device is listed under "Connected devices" or "Not connected devices".</summary>
+    public abstract bool IsConnectedNow { get; }
+
     private bool _isBusy;
 
     public bool IsBusy

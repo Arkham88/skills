@@ -8,12 +8,12 @@ public sealed class DiscoveredDevice : DeviceItemBase
     private string _name;
     private string _statusText = "";
 
-    public DiscoveredDevice(DeviceInformation info, string kindText, string glyph)
+    public DiscoveredDevice(DeviceInformation info, string kindText, DeviceType type)
+        : base(type)
     {
         Info = info;
         _name = info.Name;
         KindText = kindText;
-        Glyph = glyph;
     }
 
     public DeviceInformation Info { get; }
@@ -26,7 +26,9 @@ public sealed class DiscoveredDevice : DeviceItemBase
 
     public string KindText { get; }
 
-    public string Glyph { get; }
+    public override string DisplayName => Name;
+
+    public override bool IsConnectedNow => false;
 
     /// <summary>A problem to show under the name (empty when there's none).</summary>
     public string StatusText

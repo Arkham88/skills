@@ -29,11 +29,16 @@ public sealed class DiscoveryService : IDisposable
     // Association-endpoint protocol id for WSD devices, which is how most network printers announce themselves.
     private const string WsdProtocolId = "{782232aa-a2f9-4993-971b-aedc551346b0}";
 
-    private static readonly string[] ExtraProperties =
+    private const string CodMajorProperty = "System.Devices.Aep.Bluetooth.Cod.Major";
+
+    private static readonly string[] BasicProperties =
     {
         "System.Devices.Aep.IsPresent",
         "System.Devices.Aep.Category",
     };
+
+    // Also asks for the Bluetooth "major class" (audio, phone, peripheral…), so found devices can show their type.
+    private static readonly string[] ExtraProperties = { BasicProperties[0], BasicProperties[1], CodMajorProperty };
 
     private readonly Dispatcher _dispatcher;
     private readonly List<DeviceWatcher> _watchers = new();
@@ -53,14 +58,14 @@ public sealed class DiscoveryService : IDisposable
 
         if (kind == DiscoveryKind.Bluetooth)
         {
-            AddWatcher(BluetoothDevice.GetDeviceSelectorFromPairingState(false), "Bluetooth", DeviceGlyphs.Bluetooth, null);
-            AddWatcher(BluetoothLEDevice.GetDeviceSelectorFromPairingState(false), "Bluetooth LE", DeviceGlyphs.Bluetooth, null);
+            AddWatcher(BluetoothDevice.GetDeviceSelectorFromPairingState(false), "Bluetooth", DeviceType.Other, null);
+            AddWatcher(BluetoothLEDevice.GetDeviceSelectorFromPairingState(false), "Bluetooth LE", DeviceType.Other, null);
         }
         else
         {
             var wsd = $"System.Devices.Aep.ProtocolId:=\"{WsdProtocolId}\" AND System.Devices.Aep.IsPaired:=System.StructuredQueryType.Boolean#False";
-            AddWatcher(wsd, "Network printer", DeviceGlyphs.Printer, IsPrinterCategory);
-            AddWatcher(BluetoothDevice.GetDeviceSelectorFromPairingState(false), "Bluetooth printer", DeviceGlyphs.Printer, IsPrinterCategory);
+            AddWatcher(wsd, "Network printer", DeviceType.Printer, IsPrinterCategory);
+            AddWatcher(BluetoothDevice.GetDeviceSelectorFromPairingState(false), "Bluetooth printer", DeviceType.Printer, IsPrinterCategory);
         }
 
         _running = _watchers.Count;
@@ -74,15 +79,26 @@ public sealed class DiscoveryService : IDisposable
         return categories.Any(c => c.StartsWith("PrintFax", StringComparison.OrdinalIgnoreCase));
     }
 
-    private void AddWatcher(string selector, string kindText, string glyph, Func<DeviceInformation, bool>? filter)
+    private void AddWatcher(string selector, string kindText, DeviceType type, Func<DeviceInformation, bool>? filter)
     {
-        var watcher = DeviceInformation.CreateWatcher(selector, ExtraProperties, DeviceInformationKind.AssociationEndpoint);
+        DeviceWatcher watcher;
+        try
+        {
+            watcher = DeviceInformation.CreateWatcher(selector, ExtraProperties, DeviceInformationKind.AssociationEndpoint);
+        }
+        catch (ArgumentException)
+        {
+            // Older Windows versions may not know the class-of-device property; search without it.
+            watcher = DeviceInformation.CreateWatcher(selector, BasicProperties, DeviceInformationKind.AssociationEndpoint);
+        }
 
         watcher.Added += (_, info) => _dispatcher.BeginInvoke(() =>
         {
             if (string.IsNullOrWhiteSpace(info.Name) || _byId.ContainsKey(info.Id)) return;
             if (filter != null && !filter(info)) return;
-            var device = new DiscoveredDevice(info, kindText, glyph);
+            var deviceType = type == DeviceType.Other ? TypeFromMajorClass(info) : type;
+            var label = deviceType == DeviceType.Other ? kindText : DeviceTypes.GroupLabel(deviceType);
+            var device = new DiscoveredDevice(info, label, deviceType);
             _byId[info.Id] = device;
             Devices.Add(device);
         });
@@ -108,6 +124,26 @@ public sealed class DiscoveryService : IDisposable
         });
 
         _watchers.Add(watcher);
+    }
+
+    /// <summary>
+    /// A rough type from the Bluetooth major class (1 computer, 2 phone, 4 audio, 5 peripheral, 6 printer/imaging).
+    /// Peripherals stay "Other" because the major class alone can't tell a keyboard from a mouse.
+    /// </summary>
+    private static DeviceType TypeFromMajorClass(DeviceInformation info)
+    {
+        if (!info.Properties.TryGetValue(CodMajorProperty, out var value) || value == null) return DeviceType.Other;
+        int major;
+        try { major = Convert.ToInt32(value); }
+        catch { return DeviceType.Other; }
+        return major switch
+        {
+            1 => DeviceType.Computer,
+            2 => DeviceType.Phone,
+            4 => DeviceType.Audio,
+            6 => DeviceType.Printer,
+            _ => DeviceType.Other,
+        };
     }
 
     public void Stop()

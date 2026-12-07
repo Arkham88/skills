@@ -7,13 +7,13 @@ public sealed class BluetoothDeviceItem : DeviceItemBase
     private bool _isConnected;
     private bool _isDisabled;
 
-    public BluetoothDeviceItem(string id, string name, ulong address, bool isLowEnergy, string glyph)
+    public BluetoothDeviceItem(string id, string name, ulong address, bool isLowEnergy, DeviceType type)
+        : base(type)
     {
         Id = id;
         _name = name;
         Address = address;
         IsLowEnergy = isLowEnergy;
-        Glyph = glyph;
     }
 
     /// <summary>Windows device id (used for pairing and unpairing).</summary>
@@ -26,14 +26,15 @@ public sealed class BluetoothDeviceItem : DeviceItemBase
 
     public bool IsLowEnergy { get; }
 
-    /// <summary>A Segoe MDL2 / Fluent icon character.</summary>
-    public string Glyph { get; }
-
     public string Name
     {
         get => _name;
-        set => Set(ref _name, value);
+        set { if (Set(ref _name, value)) Raise(nameof(DisplayName)); }
     }
+
+    public override string DisplayName => Name;
+
+    public override bool IsConnectedNow => IsConnected;
 
     public bool IsConnected
     {
@@ -61,5 +62,6 @@ public sealed class BluetoothDeviceItem : DeviceItemBase
     {
         Raise(nameof(StatusText));
         Raise(nameof(ActionText));
+        Raise(nameof(IsConnectedNow));
     }
 }
