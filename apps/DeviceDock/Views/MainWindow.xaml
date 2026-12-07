@@ -1,0 +1,193 @@
+<Window x:Class="DeviceDock.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="DeviceDock"
+        Width="500" Height="700" MinWidth="400" MinHeight="420"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource WindowBrush}"
+        Foreground="{StaticResource TextBrush}"
+        FontFamily="Segoe UI" FontSize="13"
+        UseLayoutRounding="True">
+
+    <Window.Resources>
+        <!-- One paired Bluetooth device -->
+        <DataTemplate x:Key="BluetoothDeviceTemplate">
+            <Border Style="{StaticResource Card}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Style="{StaticResource DeviceBadge}">
+                        <TextBlock Text="{Binding Glyph}" Style="{StaticResource DeviceGlyph}" />
+                    </Border>
+
+                    <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                            <Ellipse x:Name="Dot" Width="7" Height="7" Margin="0,1,6,0"
+                                     Fill="{StaticResource IdleDotBrush}" VerticalAlignment="Center" />
+                            <TextBlock x:Name="Status" Text="{Binding StatusText}" FontSize="12"
+                                       Foreground="{StaticResource SubtleTextBrush}" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="Primary" Content="{Binding ActionText}" MinWidth="92"
+                                Style="{StaticResource ActionButton}"
+                                IsEnabled="{Binding IsIdle}" Click="BluetoothPrimary_Click" />
+                        <Button Content="&#xE74D;" Style="{StaticResource IconButton}" Margin="4,0,0,0"
+                                ToolTip="Remove (unpair) this device"
+                                IsEnabled="{Binding IsIdle}" Click="BluetoothRemove_Click" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsConnected}" Value="True">
+                    <Setter TargetName="Dot" Property="Fill" Value="{StaticResource ConnectedBrush}" />
+                    <Setter TargetName="Status" Property="Foreground" Value="{StaticResource ConnectedBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsDisabled}" Value="True">
+                    <Setter TargetName="Dot" Property="Fill" Value="{StaticResource WarningBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsBusy}" Value="True">
+                    <Setter TargetName="Primary" Property="Content" Value="Working…" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <!-- One installed printer -->
+        <DataTemplate x:Key="PrinterTemplate">
+            <Border Style="{StaticResource Card}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Style="{StaticResource DeviceBadge}">
+                        <TextBlock Text="{Binding Glyph}" Style="{StaticResource DeviceGlyph}" />
+                    </Border>
+
+                    <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                   ToolTip="{Binding Name}" />
+                        <TextBlock x:Name="Status" Text="{Binding StatusText}" FontSize="12" Margin="0,2,0,0"
+                                   Foreground="{StaticResource SubtleTextBrush}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Content="Set default" Style="{StaticResource ActionButton}" Margin="0,0,4,0"
+                                Visibility="{Binding CanSetDefault, Converter={StaticResource BoolToVisibility}}"
+                                IsEnabled="{Binding IsIdle}" Click="PrinterDefault_Click" />
+                        <Button x:Name="Pause" Content="{Binding PauseActionText}" MinWidth="72"
+                                Style="{StaticResource ActionButton}"
+                                IsEnabled="{Binding IsIdle}" Click="PrinterPause_Click" />
+                        <Button Content="&#xE712;" Style="{StaticResource IconButton}" Margin="4,0,0,0"
+                                ToolTip="More actions" IsEnabled="{Binding IsIdle}" Click="PrinterMore_Click">
+                            <Button.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Header="Open print queue" Click="PrinterQueue_Click" />
+                                    <MenuItem Header="Clear print queue" Click="PrinterClear_Click" />
+                                    <MenuItem Header="Print a test page" Click="PrinterTestPage_Click" />
+                                    <Separator />
+                                    <MenuItem Header="Remove printer…" Click="PrinterRemove_Click" />
+                                </ContextMenu>
+                            </Button.ContextMenu>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsOffline}" Value="True">
+                    <Setter TargetName="Status" Property="Foreground" Value="{StaticResource WarningBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsPaused}" Value="True">
+                    <Setter TargetName="Status" Property="Foreground" Value="{StaticResource WarningBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsBusy}" Value="True">
+                    <Setter TargetName="Pause" Property="Content" Value="Working…" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+    </Window.Resources>
+
+    <DockPanel>
+        <!-- Status bar -->
+        <Border DockPanel.Dock="Bottom" Background="#EBEBEB" BorderBrush="{StaticResource CardBorderBrush}"
+                BorderThickness="0,1,0,0" Padding="16,8">
+            <DockPanel>
+                <CheckBox x:Name="StartupCheckBox" DockPanel.Dock="Right" Content="Start with Windows"
+                          VerticalAlignment="Center" Margin="12,0,0,0" Click="StartupCheckBox_Click" />
+                <TextBlock Text="{Binding StatusMessage}" Foreground="{StaticResource SubtleTextBrush}"
+                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                           ToolTip="{Binding StatusMessage}" />
+            </DockPanel>
+        </Border>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="20,16,20,20">
+
+                <!-- Header -->
+                <DockPanel Margin="0,0,0,18">
+                    <Button DockPanel.Dock="Right" Style="{StaticResource ActionButton}" Click="Refresh_Click"
+                            ToolTip="Check devices again" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE72C;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <TextBlock Text="Refresh" />
+                        </StackPanel>
+                    </Button>
+                    <StackPanel>
+                        <TextBlock Text="DeviceDock" FontSize="22" FontWeight="SemiBold" />
+                        <TextBlock Text="Your Bluetooth devices and printers, one click away."
+                                   Foreground="{StaticResource SubtleTextBrush}" />
+                    </StackPanel>
+                </DockPanel>
+
+                <!-- Bluetooth -->
+                <DockPanel Margin="0,0,0,8">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding BluetoothStateText}" Foreground="{StaticResource SubtleTextBrush}"
+                                   VerticalAlignment="Center" Margin="0,0,10,0" />
+                        <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding IsBluetoothOn, Mode=OneWay}"
+                                  IsEnabled="{Binding HasBluetooth}" Click="BluetoothToggle_Click"
+                                  ToolTip="Turn Bluetooth on or off" AutomationProperties.Name="Bluetooth" />
+                    </StackPanel>
+                    <TextBlock Text="Bluetooth" Style="{StaticResource SectionTitle}" />
+                </DockPanel>
+
+                <TextBlock Text="This PC doesn't have Bluetooth, or it's turned off in Device Manager."
+                           Style="{StaticResource EmptyText}" TextWrapping="Wrap"
+                           Visibility="{Binding NoBluetoothRadio, Converter={StaticResource BoolToVisibility}}" />
+
+                <ItemsControl ItemsSource="{Binding BluetoothDevices}" ItemTemplate="{StaticResource BluetoothDeviceTemplate}"
+                              Focusable="False" />
+                <TextBlock Text="No paired Bluetooth devices yet." Style="{StaticResource EmptyText}"
+                           Visibility="{Binding HasNoBluetoothDevices, Converter={StaticResource BoolToVisibility}}" />
+
+                <Button Content="+  Add a Bluetooth device" Style="{StaticResource AccentButton}"
+                        HorizontalAlignment="Left" Margin="0,4,0,0" Click="AddBluetooth_Click" />
+
+                <!-- Printers -->
+                <TextBlock Text="Printers" Style="{StaticResource SectionTitle}" Margin="0,28,0,8" />
+
+                <ItemsControl ItemsSource="{Binding Printers}" ItemTemplate="{StaticResource PrinterTemplate}"
+                              Focusable="False" />
+                <TextBlock Text="No printers installed." Style="{StaticResource EmptyText}"
+                           Visibility="{Binding HasNoPrinters, Converter={StaticResource BoolToVisibility}}" />
+
+                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                    <Button Content="+  Add a printer" Style="{StaticResource AccentButton}" Click="AddPrinter_Click" />
+                    <Button Content="Windows printer settings" Style="{StaticResource LinkButton}"
+                            VerticalAlignment="Center" Margin="16,0,0,0" Click="PrinterSettings_Click" />
+                </StackPanel>
+
+                <TextBlock Margin="0,24,0,0" TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource SubtleTextBrush}"
+                           Text="Tip: close this window and DeviceDock keeps running in the notification area. Right-click its icon for one-click actions. Connecting and disconnecting Bluetooth devices asks for administrator permission." />
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

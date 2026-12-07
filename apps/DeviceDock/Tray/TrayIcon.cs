@@ -1,0 +1,182 @@
+using System;
+using System.Drawing;
+using System.Linq;
+using System.Windows.Forms;
+using DeviceDock.Models;
+using DeviceDock.Services;
+
+namespace DeviceDock.Tray;
+
+/// <summary>
+/// The notification-area icon. Left-click opens the window; right-click shows one-click actions:
+/// Bluetooth on/off, connect/disconnect each paired device, and printer controls.
+/// </summary>
+internal sealed class TrayIcon : IDisposable
+{
+    private readonly App _app;
+    private readonly DeviceHub _hub;
+    private readonly NotifyIcon _notifyIcon;
+    private readonly ContextMenuStrip _menu = new();
+    private readonly Icon _onIcon = IconFactory.Create(active: true);
+    private readonly Icon _offIcon = IconFactory.Create(active: false);
+    private readonly Font _boldFont;
+
+    public TrayIcon(App app, DeviceHub hub)
+    {
+        _app = app;
+        _hub = hub;
+        _boldFont = new Font(_menu.Font, FontStyle.Bold);
+
+        // Rebuilt every time it opens, so it always shows the current state.
+        _menu.Opening += (_, _) => BuildMenu();
+        // Build once so the menu has items the first time it opens.
+        BuildMenu();
+
+        _notifyIcon = new NotifyIcon
+        {
+            Icon = _onIcon,
+            Text = "DeviceDock",
+            ContextMenuStrip = _menu,
+            Visible = true,
+        };
+        _notifyIcon.MouseClick += (_, e) =>
+        {
+            if (e.Button == MouseButtons.Left) _app.ShowMainWindow();
+        };
+        _notifyIcon.BalloonTipClicked += (_, _) => _app.ShowMainWindow();
+
+        _hub.StateChanged += (_, _) => UpdateIcon();
+        UpdateIcon();
+    }
+
+    public void ShowNotification(string title, string message)
+    {
+        _notifyIcon.BalloonTipTitle = title;
+        _notifyIcon.BalloonTipText = message;
+        _notifyIcon.ShowBalloonTip(3000);
+    }
+
+    private void UpdateIcon()
+    {
+        _notifyIcon.Icon = _hub.IsBluetoothOn ? _onIcon : _offIcon;
+
+        var connected = _hub.BluetoothDevices.Count(d => d.IsConnected);
+        var text = $"DeviceDock\nBluetooth: {_hub.BluetoothStateText}";
+        if (_hub.IsBluetoothOn) text += $" ({connected} connected)";
+        var defaultPrinter = _hub.Printers.FirstOrDefault(p => p.IsDefault);
+        if (defaultPrinter != null) text += $"\nPrinter: {defaultPrinter.Name}";
+
+        // The tray tooltip is limited to 127 characters.
+        _notifyIcon.Text = text.Length > 127 ? text[..124] + "..." : text;
+    }
+
+    private void BuildMenu()
+    {
+        _menu.SuspendLayout();
+        foreach (ToolStripItem old in _menu.Items) old.Dispose();
+        _menu.Items.Clear();
+
+        _menu.Items.Add(new ToolStripMenuItem("Open DeviceDock", null, (_, _) => _app.ShowMainWindow()) { Font = _boldFont });
+        _menu.Items.Add(new ToolStripSeparator());
+
+        // --- Bluetooth ---
+        if (_hub.HasBluetooth)
+        {
+            _menu.Items.Add(new ToolStripMenuItem("Bluetooth", null, (_, _) => _ = _hub.ToggleBluetoothAsync())
+            {
+                Checked = _hub.IsBluetoothOn,
+                ToolTipText = "Click to turn Bluetooth " + (_hub.IsBluetoothOn ? "off" : "on"),
+            });
+
+            if (_hub.IsBluetoothOn)
+            {
+                foreach (var device in _hub.BluetoothDevices)
+                    _menu.Items.Add(CreateDeviceItem(device));
+
+                if (_hub.BluetoothDevices.Count == 0)
+                    _menu.Items.Add(new ToolStripMenuItem("No paired devices") { Enabled = false });
+            }
+        }
+        else
+        {
+            _menu.Items.Add(new ToolStripMenuItem("Bluetooth not available") { Enabled = false });
+        }
+
+        _menu.Items.Add(new ToolStripMenuItem("Add a Bluetooth device…", null, (_, _) => _app.ShowAddDevice(DiscoveryKind.Bluetooth)));
+        _menu.Items.Add(new ToolStripSeparator());
+
+        // --- Printers ---
+        if (_hub.Printers.Count > 0)
+        {
+            var defaultMenu = new ToolStripMenuItem("Default printer");
+            foreach (var printer in _hub.Printers)
+            {
+                var p = printer;
+                defaultMenu.DropDownItems.Add(new ToolStripMenuItem(p.Name, null, (_, _) => _ = _hub.SetDefaultPrinterAsync(p))
+                {
+                    Checked = p.IsDefault,
+                    Enabled = p.IsIdle,
+                });
+            }
+            _menu.Items.Add(defaultMenu);
+
+            var printersMenu = new ToolStripMenuItem("Printers");
+            foreach (var printer in _hub.Printers)
+                printersMenu.DropDownItems.Add(CreatePrinterItem(printer));
+            _menu.Items.Add(printersMenu);
+        }
+        else
+        {
+            _menu.Items.Add(new ToolStripMenuItem("No printers installed") { Enabled = false });
+        }
+
+        _menu.Items.Add(new ToolStripMenuItem("Add a printer…", null, (_, _) => _app.ShowAddDevice(DiscoveryKind.Printers)));
+        _menu.Items.Add(new ToolStripSeparator());
+
+        // --- App ---
+        _menu.Items.Add(new ToolStripMenuItem("Start with Windows", null, (_, _) => _app.ToggleStartWithWindows())
+        {
+            Checked = StartupService.IsEnabled,
+        });
+        _menu.Items.Add(new ToolStripMenuItem("Exit", null, (_, _) => _app.ExitApp()));
+
+        _menu.ResumeLayout();
+    }
+
+    private ToolStripMenuItem CreateDeviceItem(BluetoothDeviceItem device)
+    {
+        var label = device.IsBusy ? $"{device.Name} — working…" : $"{device.Name} — {device.StatusText}";
+        return new ToolStripMenuItem(label, null, (_, _) => _ = _hub.ToggleConnectionAsync(device))
+        {
+            Checked = device.IsConnected,
+            Enabled = device.IsIdle,
+            ToolTipText = $"Click to {device.ActionText.ToLowerInvariant()}",
+        };
+    }
+
+    private ToolStripMenuItem CreatePrinterItem(PrinterItem printer)
+    {
+        var item = new ToolStripMenuItem($"{printer.Name} — {printer.StatusText}") { Enabled = printer.IsIdle };
+        item.DropDownItems.Add(new ToolStripMenuItem("Set as default", null, (_, _) => _ = _hub.SetDefaultPrinterAsync(printer))
+        {
+            Enabled = !printer.IsDefault,
+        });
+        item.DropDownItems.Add(new ToolStripMenuItem(printer.PauseActionText, null, (_, _) => _ = _hub.TogglePausePrinterAsync(printer)));
+        item.DropDownItems.Add(new ToolStripMenuItem("Clear print queue", null, (_, _) => _ = _hub.ClearPrinterQueueAsync(printer))
+        {
+            Enabled = printer.JobCount > 0,
+        });
+        item.DropDownItems.Add(new ToolStripMenuItem("Open print queue", null, (_, _) => _hub.OpenPrinterQueue(printer)));
+        return item;
+    }
+
+    public void Dispose()
+    {
+        _notifyIcon.Visible = false;
+        _notifyIcon.Dispose();
+        _menu.Dispose();
+        _onIcon.Dispose();
+        _offIcon.Dispose();
+        _boldFont.Dispose();
+    }
+}

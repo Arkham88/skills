@@ -1,0 +1,89 @@
+# DeviceDock
+
+A small Windows app that lives in the notification area (system tray) and gives you
+**one-click control of Bluetooth devices and printers**.
+
+## What it does
+
+**From the tray icon** (right-click):
+- Turn Bluetooth on or off.
+- Click any paired Bluetooth device to connect or disconnect it. Connected devices have a check mark.
+- Pick your default printer in one click.
+- For each printer: pause/resume, clear the queue, or open the queue.
+- Open "Add a Bluetooth device" or "Add a printer".
+- Turn "Start with Windows" on or off.
+
+Left-click the icon to open the main window. The icon is blue when Bluetooth is on and grey when it's off.
+Hover over it to see how many devices are connected and which printer is the default.
+
+**In the main window:**
+- **Bluetooth**: an on/off switch; each paired device with its status and **Connect/Disconnect** and **Remove** buttons.
+- **Printers**: each printer with its status (Default, Ready, Offline, Paused, jobs waiting) and **Set default**, **Pause/Resume** and **⋯** (open queue, clear queue, print a test page, remove) buttons.
+- **Add a Bluetooth device / Add a printer**: lists nearby devices in pairing mode and network printers (WSD) with an **Add** button. Handles PIN and code-confirmation prompts.
+
+Closing the window keeps DeviceDock running in the tray. Use **Exit** in the tray menu to quit.
+Starting it a second time opens the existing window.
+
+## Requirements
+
+- Windows 10 version 2004 or later, or Windows 11.
+- To build: the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0).
+  The published single-file `.exe` needs nothing installed.
+
+## Build and run
+
+```powershell
+cd apps\DeviceDock
+dotnet run
+```
+
+Make a single `.exe` you can copy anywhere:
+
+```powershell
+dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
+```
+
+The GitHub Actions workflow `.github/workflows/devicedock.yml` does the same on every push that changes
+this folder. Download the result from the run's **Artifacts** section (`DeviceDock-win-x64`).
+
+Windows SmartScreen may warn about an unsigned app the first time you run it. Choose **More info → Run anyway**.
+
+## How it works, and its limits
+
+| Action | How | Admin prompt? |
+|---|---|---|
+| Bluetooth on/off | `Windows.Devices.Radios` | No |
+| List paired devices and connection state | `Windows.Devices.Bluetooth` | No |
+| **Disconnect** a device | Turns off the device's entries in Device Manager (`Disable-PnpDevice`). The pairing is kept. | **Yes** |
+| **Connect** a device | Turns those entries back on (or off and on again), which makes Windows reconnect | **Yes** |
+| Remove (unpair) | `DeviceInformation.Pairing.UnpairAsync` | No |
+| Pair a new device | `DeviceInformation.Pairing.Custom.PairAsync` | No |
+| Printer list, set default, test page | WMI `Win32_Printer` | No |
+| Pause/resume, clear queue, remove | WMI `Win32_Printer` | Only if Windows refuses as a normal user |
+
+- **Why connect/disconnect asks for admin rights:** Windows has no public API that lets apps disconnect a
+  Bluetooth device while keeping it paired. DeviceDock uses the most reliable workaround, which is the
+  same as disabling the device in Device Manager. A device that DeviceDock disconnected shows as
+  **Turned off**, and stays disconnected until you click **Connect**. To avoid the prompt each time,
+  run DeviceDock as administrator.
+- **Connect** only works if the device is on and in range. Some devices (especially phones) connect only when
+  they're in use.
+- **Adding printers** finds printers that announce themselves with WSD, plus Bluetooth printers. Some
+  printers (for example ones that only use IPP/AirPrint or need a vendor driver) only appear in Windows
+  settings. Use the **Windows printer settings** link for those.
+- If Bluetooth can't be switched on or off, check that **Settings → Privacy & security → Radios →
+  Let apps control device radios** is on.
+
+## Project layout
+
+```
+App.xaml(.cs)            Startup, single instance, tray, refresh timer
+Services/DeviceHub.cs    Shared state and every one-click action (used by both window and tray)
+Services/BluetoothService.cs   Radio, paired devices, connect / disconnect / remove
+Services/PrinterService.cs     Printers through WMI
+Services/DiscoveryService.cs   Finding and pairing new devices
+Services/Elevation.cs          Running PowerShell with a UAC prompt when needed
+Services/StartupService.cs     "Start with Windows" (per-user Run key)
+Tray/                    Tray icon and its menu
+Views/                   Main window, Add-device window, PIN dialog, styles
+```
