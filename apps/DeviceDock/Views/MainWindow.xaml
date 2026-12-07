@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:models="clr-namespace:DeviceDock.Models"
         Title="DeviceDock"
-        Width="600" Height="820" MinWidth="460" MinHeight="480"
+        Width="620" Height="840" MinWidth="480" MinHeight="480"
         WindowStartupLocation="CenterScreen"
         Style="{StaticResource AppWindow}">
 
@@ -21,35 +21,79 @@
             </GroupStyle.HeaderTemplate>
         </GroupStyle>
 
-        <!-- One paired Bluetooth device: icon, name, status, then Connect/Disconnect and Forget -->
+        <!--
+          Connected / not connected symbol shown at the left of every device in "My devices":
+          a green circle with a white check when connected, an empty grey circle when not.
+          Its DataContext is the device.
+        -->
+        <ControlTemplate x:Key="ConnectionSymbol" TargetType="ContentControl">
+            <Grid Width="30" Height="30" VerticalAlignment="Center" Background="Transparent"
+                  ToolTip="{Binding ConnectionText}" ToolTipService.InitialShowDelay="200">
+                <Ellipse x:Name="Circle" StrokeThickness="2.5">
+                    <Ellipse.Style>
+                        <Style TargetType="Ellipse">
+                            <Setter Property="Fill" Value="Transparent" />
+                            <Setter Property="Stroke" Value="{DynamicResource IdleDotBrush}" />
+                        </Style>
+                    </Ellipse.Style>
+                </Ellipse>
+                <Path x:Name="Check" Data="M 8.5,15.5 L 13,20 L 21.5,10.5" Stroke="White" StrokeThickness="3"
+                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Visibility="Collapsed" />
+            </Grid>
+            <ControlTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsConnectedNow}" Value="True">
+                    <Setter TargetName="Circle" Property="Fill" Value="#13A10E" />
+                    <Setter TargetName="Circle" Property="Stroke" Value="#13A10E" />
+                    <Setter TargetName="Check" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+
+        <!-- The device's name; click it to rename -->
+        <ControlTemplate x:Key="NameButtonTemplate" TargetType="Button">
+            <Border Background="Transparent" Cursor="Hand">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock x:Name="NameText" Text="{Binding DisplayName}" Style="{StaticResource DeviceName}" />
+                    <TextBlock x:Name="Pencil" Text="&#xE70F;" FontFamily="{StaticResource IconFont}" FontSize="13"
+                               Foreground="{DynamicResource SubtleTextBrush}" VerticalAlignment="Center" Margin="8,2,0,0"
+                               Opacity="0.6" />
+                </StackPanel>
+            </Border>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter TargetName="NameText" Property="TextDecorations" Value="Underline" />
+                    <Setter TargetName="Pencil" Property="Opacity" Value="1" />
+                </Trigger>
+                <Trigger Property="IsKeyboardFocused" Value="True">
+                    <Setter TargetName="NameText" Property="TextDecorations" Value="Underline" />
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+
+        <!-- One of my Bluetooth devices -->
         <DataTemplate DataType="{x:Type models:BluetoothDeviceItem}">
             <Border Style="{StaticResource Card}">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
-                    <Border Style="{StaticResource DeviceBadge}">
+                    <ContentControl Template="{StaticResource ConnectionSymbol}" Focusable="False" />
+
+                    <Border Grid.Column="1" Style="{StaticResource DeviceBadge}" Width="44" Height="44" Margin="12,0,0,0">
                         <TextBlock Text="{Binding Glyph}" Style="{StaticResource DeviceGlyph}" />
                     </Border>
 
-                    <StackPanel Grid.Column="1" Margin="14,0" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding Name}" Style="{StaticResource DeviceName}" ToolTip="{Binding Name}" />
-                        <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
-                            <Ellipse x:Name="Dot" Width="10" Height="10" Margin="0,1,8,0" VerticalAlignment="Center">
-                                <Ellipse.Style>
-                                    <Style TargetType="Ellipse">
-                                        <Setter Property="Fill" Value="{DynamicResource IdleDotBrush}" />
-                                    </Style>
-                                </Ellipse.Style>
-                            </Ellipse>
-                            <TextBlock x:Name="Status" Text="{Binding StatusText}" Style="{StaticResource SubtleText}" />
-                        </StackPanel>
+                    <StackPanel Grid.Column="2" Margin="14,0" VerticalAlignment="Center">
+                        <Button Template="{StaticResource NameButtonTemplate}" HorizontalAlignment="Left"
+                                Click="Rename_Click" ToolTip="Click to give it a different name" />
+                        <TextBlock x:Name="Status" Text="{Binding StatusText}" Margin="0,3,0,0" Style="{StaticResource SubtleText}" />
                     </StackPanel>
 
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
                         <Button x:Name="Primary" Content="{Binding ActionText}" MinWidth="116"
                                 IsEnabled="{Binding IsIdle}" Click="BluetoothPrimary_Click"
                                 AutomationProperties.Name="{Binding ActionText}" />
@@ -61,7 +105,6 @@
             </Border>
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding IsConnected}" Value="True">
-                    <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource ConnectedBrush}" />
                     <Setter TargetName="Status" Property="Foreground" Value="{DynamicResource ConnectedBrush}" />
                     <Setter TargetName="Status" Property="FontWeight" Value="SemiBold" />
                     <!-- "Disconnect" is the less common choice, so it's a plain button rather than a blue one. -->
@@ -73,11 +116,12 @@
             </DataTemplate.Triggers>
         </DataTemplate>
 
-        <!-- One installed printer: icon, name, status, then a row of buttons -->
+        <!-- One of my printers -->
         <DataTemplate DataType="{x:Type models:PrinterItem}">
             <Border Style="{StaticResource Card}">
                 <Grid>
                     <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
@@ -86,17 +130,20 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <Border Style="{StaticResource DeviceBadge}">
+                    <ContentControl Template="{StaticResource ConnectionSymbol}" Focusable="False" />
+
+                    <Border Grid.Column="1" Style="{StaticResource DeviceBadge}" Width="44" Height="44" Margin="12,0,0,0">
                         <TextBlock Text="{Binding Glyph}" Style="{StaticResource DeviceGlyph}" />
                     </Border>
 
-                    <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding Name}" Style="{StaticResource DeviceName}" ToolTip="{Binding Name}" />
+                    <StackPanel Grid.Column="2" Margin="14,0,0,0" VerticalAlignment="Center">
+                        <Button Template="{StaticResource NameButtonTemplate}" HorizontalAlignment="Left"
+                                Click="Rename_Click" ToolTip="Click to give it a different name" />
                         <TextBlock x:Name="Status" Text="{Binding StatusText}" Margin="0,3,0,0"
                                    Style="{StaticResource SubtleText}" />
                     </StackPanel>
 
-                    <WrapPanel Grid.Row="1" Grid.Column="1" Margin="14,12,0,0">
+                    <WrapPanel Grid.Row="1" Grid.Column="2" Margin="14,12,0,0">
                         <Button Content="Set default" Style="{StaticResource AccentButton}" Margin="0,0,8,0"
                                 ToolTip="Print to this printer from now on"
                                 Visibility="{Binding CanSetDefault, Converter={StaticResource BoolToVisibility}}"
@@ -139,6 +186,35 @@
                 </DataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>
+
+        <!-- A nearby device that can be added -->
+        <DataTemplate DataType="{x:Type models:DiscoveredDevice}">
+            <Border Style="{StaticResource Card}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource DeviceBadge}" Width="44" Height="44">
+                        <TextBlock Text="{Binding Glyph}" Style="{StaticResource DeviceGlyph}" />
+                    </Border>
+                    <StackPanel Grid.Column="1" Margin="14,0" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding DisplayName}" Style="{StaticResource DeviceName}" />
+                        <TextBlock x:Name="SubText" Text="{Binding SubText}" Margin="0,3,0,0"
+                                   Style="{StaticResource SubtleText}" />
+                    </StackPanel>
+                    <Button Grid.Column="2" Content="{Binding ButtonText}" MinWidth="100"
+                            Style="{StaticResource AccentButton}" VerticalAlignment="Center"
+                            IsEnabled="{Binding IsIdle}" Click="Pair_Click" />
+                </Grid>
+            </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding HasProblem}" Value="True">
+                    <Setter TargetName="SubText" Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
     </Window.Resources>
 
     <DockPanel>
@@ -161,7 +237,7 @@
                 <!-- Header -->
                 <DockPanel Margin="0,0,0,24">
                     <Button DockPanel.Dock="Right" Style="{StaticResource ActionButton}" Click="Refresh_Click"
-                            ToolTip="Check your devices and printers again" VerticalAlignment="Center">
+                            ToolTip="Check your devices again" VerticalAlignment="Center">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE72C;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" Margin="0,0,8,0" />
                             <TextBlock Text="Refresh" />
@@ -200,58 +276,42 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Connected devices, grouped by type -->
-                <DockPanel Margin="0,32,0,4">
-                    <Border x:Name="ConnectedCountBadge" DockPanel.Dock="Left" Background="{DynamicResource ConnectedBrush}"
-                            CornerRadius="12" Padding="9,1" Margin="0,0,10,0" VerticalAlignment="Center">
-                        <TextBlock x:Name="ConnectedCountText" Text="0" FontWeight="SemiBold"
-                                   Foreground="{DynamicResource WindowBrush}" />
-                    </Border>
-                    <TextBlock Text="Connected devices" Style="{StaticResource SectionTitle}" />
-                </DockPanel>
-                <TextBlock Text="Devices that are ready to use right now." Style="{StaticResource SubtleText}" Margin="0,0,0,4" />
-                <ItemsControl x:Name="ConnectedList" Focusable="False" />
-                <TextBlock x:Name="ConnectedEmptyText" Style="{StaticResource EmptyText}" Margin="2,8,0,0"
-                           Text="Nothing is connected right now. Find your device below and click Connect." />
+                <!-- My devices: everything set up on this PC, grouped by type -->
+                <TextBlock Text="My Devices" Style="{StaticResource SectionTitle}" Margin="0,32,0,4" />
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                    <Grid Width="18" Height="18" VerticalAlignment="Center">
+                        <Ellipse Fill="#13A10E" />
+                        <Path Data="M 5,9.5 L 7.8,12.2 L 13,6.5" Stroke="White" StrokeThickness="2"
+                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                    </Grid>
+                    <TextBlock Text="Connected" Style="{StaticResource SubtleText}" Margin="6,0,20,0" VerticalAlignment="Center" />
+                    <Ellipse Width="18" Height="18" Stroke="{DynamicResource IdleDotBrush}" StrokeThickness="2" VerticalAlignment="Center" />
+                    <TextBlock Text="Not connected" Style="{StaticResource SubtleText}" Margin="6,0,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+                <ItemsControl x:Name="MyDevicesList" Focusable="False" />
+                <TextBlock x:Name="MyDevicesEmptyText" Style="{StaticResource EmptyText}" Margin="2,8,0,0"
+                           Text="No devices yet. Your devices will appear here once you add them from Other Devices below." />
 
-                <!-- Not connected devices, grouped by type -->
+                <!-- Other devices: nearby devices that can be added -->
                 <DockPanel Margin="0,32,0,4">
-                    <Border DockPanel.Dock="Left" Background="{DynamicResource IdleDotBrush}"
-                            CornerRadius="12" Padding="9,1" Margin="0,0,10,0" VerticalAlignment="Center">
-                        <TextBlock x:Name="NotConnectedCountText" Text="0" FontWeight="SemiBold"
-                                   Foreground="{DynamicResource WindowBrush}" />
-                    </Border>
-                    <TextBlock Text="Not connected devices" Style="{StaticResource SectionTitle}" />
+                    <ProgressBar x:Name="ScanProgress" DockPanel.Dock="Right" IsIndeterminate="True" Height="4" Width="80"
+                                 VerticalAlignment="Center" BorderThickness="0"
+                                 Foreground="{DynamicResource AccentBrush}" Background="{DynamicResource AccentSoftBrush}"
+                                 ToolTip="Looking for devices nearby" />
+                    <TextBlock Text="Other Devices" Style="{StaticResource SectionTitle}" />
                 </DockPanel>
-                <TextBlock Text="Devices this PC knows, but that aren't connected. Turn the device on, then click Connect."
-                           Style="{StaticResource SubtleText}" Margin="0,0,0,4" />
-                <ItemsControl x:Name="NotConnectedList" Focusable="False" />
-                <TextBlock x:Name="NotConnectedEmptyText" Style="{StaticResource EmptyText}" Margin="2,8,0,0"
-                           Text="Everything is connected." />
-
-                <!-- Adding new devices -->
-                <TextBlock Text="Add something new" Style="{StaticResource SectionTitle}" Margin="0,32,0,12" />
-                <WrapPanel>
-                    <Button Style="{StaticResource ActionButton}" Click="AddBluetooth_Click" Margin="0,0,10,10">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE710;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                            <TextBlock Text="Add a Bluetooth device" />
-                        </StackPanel>
-                    </Button>
-                    <Button Style="{StaticResource ActionButton}" Click="AddPrinter_Click" Margin="0,0,20,10">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE710;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                            <TextBlock Text="Add a printer" />
-                        </StackPanel>
-                    </Button>
-                    <Button Content="Windows printer settings" Style="{StaticResource LinkButton}"
-                            VerticalAlignment="Center" Margin="0,0,0,10" Click="PrinterSettings_Click" />
-                </WrapPanel>
+                <TextBlock Style="{StaticResource SubtleText}" Margin="0,0,0,4" LineHeight="22"
+                           Text="New devices near this PC. To add one, turn it on and put it in pairing mode (usually by holding its power or Bluetooth button until a light flashes). When it appears here, click Add." />
+                <ItemsControl x:Name="OtherDevicesList" Focusable="False" />
+                <TextBlock x:Name="OtherDevicesEmptyText" Style="{StaticResource EmptyText}" Margin="2,8,0,0"
+                           Text="Looking for devices nearby…" />
+                <Button Content="Can't see your device? Open Windows settings" Style="{StaticResource LinkButton}"
+                        HorizontalAlignment="Left" Margin="2,8,0,0" Click="WindowsSettings_Click" />
 
                 <Border Margin="0,32,0,0" Padding="16,12" CornerRadius="10" Background="{DynamicResource AccentSoftBrush}">
                     <TextBlock TextWrapping="Wrap" LineHeight="22">
                         <Run FontWeight="SemiBold" Text="Good to know: " />
-                        <Run Text="closing this window doesn't quit DeviceDock. Its icon stays next to the clock. Right-click the icon for quick controls, or click it to bring this window back." />
+                        <Run Text="your devices stay connected even when DeviceDock is closed. Its icon stays next to the clock: right-click it for quick controls, or click it to bring this window back." />
                     </TextBlock>
                 </Border>
             </StackPanel>

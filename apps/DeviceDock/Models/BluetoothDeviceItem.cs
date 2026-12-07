@@ -29,10 +29,15 @@ public sealed class BluetoothDeviceItem : DeviceItemBase
     public string Name
     {
         get => _name;
-        set { if (Set(ref _name, value)) Raise(nameof(DisplayName)); }
+        set { if (Set(ref _name, value)) RaiseOriginalNameChanged(); }
     }
 
-    public override string DisplayName => Name;
+    public override string OriginalName => Name;
+
+    /// <summary>Nicknames follow the device's Bluetooth address, so they survive re-pairing.</summary>
+    public override string? NicknameKey => KeyFor(AddressHex);
+
+    public static string KeyFor(string addressHex) => "bt:" + addressHex.ToUpperInvariant();
 
     public override bool IsConnectedNow => IsConnected;
 
@@ -62,6 +67,6 @@ public sealed class BluetoothDeviceItem : DeviceItemBase
     {
         Raise(nameof(StatusText));
         Raise(nameof(ActionText));
-        Raise(nameof(IsConnectedNow));
+        RaiseConnectionChanged();
     }
 }

@@ -21,12 +21,27 @@ public sealed class DiscoveredDevice : DeviceItemBase
     public string Name
     {
         get => _name;
-        set => Set(ref _name, value);
+        set { if (Set(ref _name, value)) RaiseOriginalNameChanged(); }
+    }
+
+    public override string OriginalName => Name;
+
+    public override string? NicknameKey => null;
+
+    /// <summary>
+    /// The Bluetooth address (12 hex digits) taken from the Windows device id, which ends in
+    /// "-aa:bb:cc:dd:ee:ff". Used to find the device again once it's paired. Null for printers.
+    /// </summary>
+    public string? BluetoothAddressHex
+    {
+        get
+        {
+            var match = System.Text.RegularExpressions.Regex.Match(Info.Id, "([0-9A-Fa-f]{2}(?::[0-9A-Fa-f]{2}){5})$");
+            return match.Success ? match.Value.Replace(":", "").ToUpperInvariant() : null;
+        }
     }
 
     public string KindText { get; }
-
-    public override string DisplayName => Name;
 
     public override bool IsConnectedNow => false;
 

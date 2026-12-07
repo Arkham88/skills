@@ -1,5 +1,7 @@
 using System;
+using System.Diagnostics;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows;
 using System.Windows.Threading;
@@ -57,7 +59,7 @@ public partial class App : Application
         _theme = new ThemeService(this, _settings);
         _theme.Apply();
 
-        Hub = new DeviceHub(Dispatcher) { BeforePermissionPrompt = ExplainPermissionPrompt };
+        Hub = new DeviceHub(Dispatcher, _settings) { BeforePermissionPrompt = ExplainPermissionPrompt };
         _tray = new TrayIcon(this, Hub, _theme);
         Hub.Notification += (title, message) =>
         {
@@ -71,9 +73,16 @@ public partial class App : Application
 
         await Hub.InitializeAsync();
 
-        _refreshTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(20) };
-        _refreshTimer.Tick += async (_, _) => await Hub.RefreshAsync(keepStatusMessage: true);
+        // Light on resources: while the window is closed DeviceDock does no polling at all.
+        // Bluetooth changes still arrive as events from Windows, and the tray menu refreshes when opened.
+        _refreshTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(30) };
+        _refreshTimer.Tick += async (_, _) =>
+        {
+            if (_mainWindow != null) await Hub.RefreshAsync(keepStatusMessage: true);
+        };
         _refreshTimer.Start();
+
+        if (_mainWindow == null) TrimMemory();
     }
 
     /// <summary>
@@ -96,24 +105,35 @@ public partial class App : Application
 
     public void ShowMainWindow()
     {
-        _mainWindow ??= new MainWindow(Hub);
+        if (_mainWindow == null)
+        {
+            _mainWindow = new MainWindow(Hub);
+            // Closing the window really closes it (DeviceDock stays in the tray), so it uses no memory.
+            _mainWindow.Closed += (_, _) =>
+            {
+                _mainWindow = null;
+                Dispatcher.BeginInvoke(TrimMemory, DispatcherPriority.ApplicationIdle);
+            };
+            _ = Hub.RefreshAsync(keepStatusMessage: true);
+        }
         _mainWindow.Show();
         if (_mainWindow.WindowState == WindowState.Minimized)
             _mainWindow.WindowState = WindowState.Normal;
         _mainWindow.Activate();
     }
 
-    public void ShowAddDevice(DiscoveryKind kind)
+    /// <summary>Gives memory the closed window was using back to Windows.</summary>
+    private static void TrimMemory()
     {
-        var window = new AddDeviceWindow(Hub, kind);
-        if (_mainWindow?.IsVisible == true)
-        {
-            window.Owner = _mainWindow;
-            window.WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        }
-        window.Show();
-        window.Activate();
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+        using var process = Process.GetCurrentProcess();
+        SetProcessWorkingSetSize(process.Handle, -1, -1);
     }
+
+    [DllImport("kernel32.dll")]
+    private static extern bool SetProcessWorkingSetSize(IntPtr process, IntPtr minimum, IntPtr maximum);
 
     public void ToggleStartWithWindows()
     {
@@ -132,6 +152,7 @@ public partial class App : Application
     {
         IsExiting = true;
         _refreshTimer?.Stop();
+        _mainWindow?.Close();
         _tray?.Dispose();
         _theme?.Dispose();
         Hub.Dispose();

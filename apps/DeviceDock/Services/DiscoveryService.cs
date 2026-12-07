@@ -10,19 +10,14 @@ using Windows.Devices.Enumeration;
 
 namespace DeviceDock.Services;
 
-public enum DiscoveryKind
-{
-    Bluetooth,
-    Printers,
-}
-
 /// <summary>The user's answer to a pairing request: accept or not, plus a PIN when the device asks for one.</summary>
 public readonly record struct PairingAnswer(bool Accept, string? Pin = null);
 
 /// <summary>
-/// Finds nearby devices that aren't paired yet, and pairs them.
+/// Finds nearby devices that aren't set up yet, for the "Other Devices" list, and pairs them.
 /// Bluetooth: classic and Low Energy devices in pairing mode.
-/// Printers: network printers that announce themselves with WSD (Web Services for Devices), plus Bluetooth printers.
+/// Printers: network printers that announce themselves with WSD (Web Services for Devices).
+/// Searching uses the radio, so the main window only runs it while it's open.
 /// </summary>
 public sealed class DiscoveryService : IDisposable
 {
@@ -52,21 +47,21 @@ public sealed class DiscoveryService : IDisposable
     /// <summary>Raised on the UI thread when every watcher has finished its first full pass.</summary>
     public event EventHandler? InitialScanCompleted;
 
-    public void Start(DiscoveryKind kind)
+    public bool IsRunning => _watchers.Count > 0;
+
+    /// <param name="includeBluetooth">False while Bluetooth is off: then only network printers are searched for.</param>
+    public void Start(bool includeBluetooth)
     {
         Stop();
 
-        if (kind == DiscoveryKind.Bluetooth)
+        if (includeBluetooth)
         {
-            AddWatcher(BluetoothDevice.GetDeviceSelectorFromPairingState(false), "Bluetooth", DeviceType.Other, null);
-            AddWatcher(BluetoothLEDevice.GetDeviceSelectorFromPairingState(false), "Bluetooth LE", DeviceType.Other, null);
+            AddWatcher(BluetoothDevice.GetDeviceSelectorFromPairingState(false), "Bluetooth device", DeviceType.Other, null);
+            AddWatcher(BluetoothLEDevice.GetDeviceSelectorFromPairingState(false), "Bluetooth device", DeviceType.Other, null);
         }
-        else
-        {
-            var wsd = $"System.Devices.Aep.ProtocolId:=\"{WsdProtocolId}\" AND System.Devices.Aep.IsPaired:=System.StructuredQueryType.Boolean#False";
-            AddWatcher(wsd, "Network printer", DeviceType.Printer, IsPrinterCategory);
-            AddWatcher(BluetoothDevice.GetDeviceSelectorFromPairingState(false), "Bluetooth printer", DeviceType.Printer, IsPrinterCategory);
-        }
+
+        var wsd = $"System.Devices.Aep.ProtocolId:=\"{WsdProtocolId}\" AND System.Devices.Aep.IsPaired:=System.StructuredQueryType.Boolean#False";
+        AddWatcher(wsd, "Network printer", DeviceType.Printer, IsPrinterCategory);
 
         _running = _watchers.Count;
         foreach (var w in _watchers) w.Start();
@@ -94,7 +89,9 @@ public sealed class DiscoveryService : IDisposable
 
         watcher.Added += (_, info) => _dispatcher.BeginInvoke(() =>
         {
-            if (string.IsNullOrWhiteSpace(info.Name) || _byId.ContainsKey(info.Id)) return;
+            // Skip unnamed devices and ones that can't be added (beacons, other people's
+            // devices that aren't in pairing mode), so the list stays short and useful.
+            if (string.IsNullOrWhiteSpace(info.Name) || _byId.ContainsKey(info.Id) || !info.Pairing.CanPair) return;
             if (filter != null && !filter(info)) return;
             var deviceType = type == DeviceType.Other ? TypeFromMajorClass(info) : type;
             var label = deviceType == DeviceType.Other ? kindText : DeviceTypes.GroupLabel(deviceType);

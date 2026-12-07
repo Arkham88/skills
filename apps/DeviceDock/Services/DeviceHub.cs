@@ -16,6 +16,7 @@ namespace DeviceDock.Services;
 public sealed class DeviceHub : ObservableObject, IDisposable
 {
     private readonly Dispatcher _dispatcher;
+    private readonly AppSettings _settings;
     private readonly BluetoothService _bluetooth = new();
     private readonly PrinterService _printers = new();
 
@@ -25,9 +26,10 @@ public sealed class DeviceHub : ObservableObject, IDisposable
     private bool _isTogglingRadio;
     private string _statusMessage = "Loading…";
 
-    public DeviceHub(Dispatcher dispatcher)
+    public DeviceHub(Dispatcher dispatcher, AppSettings settings)
     {
         _dispatcher = dispatcher;
+        _settings = settings;
         BluetoothDevices.CollectionChanged += (_, _) => Raise(nameof(HasNoBluetoothDevices));
         Printers.CollectionChanged += (_, _) => Raise(nameof(HasNoPrinters));
     }
@@ -120,10 +122,16 @@ public sealed class DeviceHub : ObservableObject, IDisposable
     }
 
     /// <param name="keepStatusMessage">Leave the status line alone (used right after an action, so its result stays visible).</param>
+    private DateTime _lastRefresh = DateTime.MinValue;
+
+    public Task RefreshIfStaleAsync(TimeSpan maxAge) =>
+        DateTime.UtcNow - _lastRefresh > maxAge ? RefreshAsync(keepStatusMessage: true) : Task.CompletedTask;
+
     public async Task RefreshAsync(bool keepStatusMessage = false)
     {
         if (IsRefreshing) return;
         IsRefreshing = true;
+        _lastRefresh = DateTime.UtcNow;
         var problems = new List<string>();
         try
         {
@@ -150,6 +158,7 @@ public sealed class DeviceHub : ObservableObject, IDisposable
             }
 
             Sync(AllDevices, BluetoothDevices.Cast<DeviceItemBase>().Concat(Printers).ToList());
+            ApplyNicknames();
 
             if (problems.Count > 0) StatusMessage = string.Join("  ", problems);
             else if (!keepStatusMessage) StatusMessage = $"Updated {DateTime.Now:t}";
@@ -202,6 +211,47 @@ public sealed class DeviceHub : ObservableObject, IDisposable
         Sync(Printers, ordered);
     }
 
+    // ---------- Nicknames ----------
+
+    private void ApplyNicknames()
+    {
+        foreach (var item in AllDevices)
+            if (item.NicknameKey != null)
+                item.Nickname = _settings.Nicknames.TryGetValue(item.NicknameKey, out var nick) ? nick : null;
+    }
+
+    /// <summary>Saves (or, with an empty name, removes) the name the user chose for a device.</summary>
+    public void SetNickname(DeviceItemBase item, string? nickname)
+    {
+        if (item.NicknameKey == null) return;
+        var clean = string.IsNullOrWhiteSpace(nickname) || nickname.Trim() == item.OriginalName ? null : nickname.Trim();
+        if (clean == null) _settings.Nicknames.Remove(item.NicknameKey);
+        else _settings.Nicknames[item.NicknameKey] = clean;
+        _settings.Save();
+        item.Nickname = clean;
+        StatusMessage = clean == null ? $"{item.OriginalName} uses its original name again." : $"Renamed to {clean}.";
+        StateChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
+    /// After a new device was paired: refreshes, and returns the new entry in "My devices" so it can be named.
+    /// Bluetooth devices are found by address; a new printer is whichever printer wasn't there before.
+    /// </summary>
+    public async Task<DeviceItemBase?> FindNewlyAddedAsync(string? bluetoothAddressHex, ICollection<string> printersBefore)
+    {
+        // Windows can take a moment to finish setting up a printer or a Bluetooth device.
+        for (int attempt = 0; attempt < 5; attempt++)
+        {
+            await RefreshAsync(keepStatusMessage: true);
+            DeviceItemBase? found = bluetoothAddressHex != null
+                ? BluetoothDevices.FirstOrDefault(d => d.AddressHex == bluetoothAddressHex)
+                : Printers.FirstOrDefault(p => !printersBefore.Contains(p.Name));
+            if (found != null) return found;
+            await Task.Delay(TimeSpan.FromSeconds(2));
+        }
+        return null;
+    }
+
     // ---------- Actions ----------
 
     public async Task SetBluetoothAsync(bool on)
@@ -227,48 +277,41 @@ public sealed class DeviceHub : ObservableObject, IDisposable
 
     public Task DisconnectAsync(BluetoothDeviceItem device) =>
         ReadyForPermissionPrompt()
-            ? RunAsync(device, $"{device.Name} is disconnected.", () => _bluetooth.DisconnectAsync(device))
+            ? RunAsync(device, $"{device.DisplayName} is disconnected.", () => _bluetooth.DisconnectAsync(device))
             : Task.CompletedTask;
 
     public Task ConnectAsync(BluetoothDeviceItem device) =>
         ReadyForPermissionPrompt()
-            ? RunAsync(device, $"Connecting to {device.Name}. Make sure it's turned on and nearby.", () => _bluetooth.ConnectAsync(device))
+            ? RunAsync(device, $"Connecting to {device.DisplayName}. Make sure it's turned on and nearby.", () => _bluetooth.ConnectAsync(device))
             : Task.CompletedTask;
 
     private bool ReadyForPermissionPrompt() =>
         Elevation.IsAdministrator || BeforePermissionPrompt?.Invoke() != false;
 
     public Task ForgetBluetoothAsync(BluetoothDeviceItem device) =>
-        RunAsync(device, $"{device.Name} was removed from this PC.", () => _bluetooth.RemoveAsync(device));
+        RunAsync(device, $"{device.DisplayName} was removed from this PC.", () => _bluetooth.RemoveAsync(device));
 
     public Task SetDefaultPrinterAsync(PrinterItem printer) =>
-        RunAsync(printer, $"{printer.Name} is now your default printer. Documents will print there.", () => _printers.SetDefaultAsync(printer.Name));
+        RunAsync(printer, $"{printer.DisplayName} is now your default printer. Documents will print there.", () => _printers.SetDefaultAsync(printer.Name));
 
     public Task TogglePausePrinterAsync(PrinterItem printer) =>
         printer.IsPaused
-            ? RunAsync(printer, $"{printer.Name} resumed.", () => _printers.ResumeAsync(printer.Name))
-            : RunAsync(printer, $"{printer.Name} paused.", () => _printers.PauseAsync(printer.Name));
+            ? RunAsync(printer, $"{printer.DisplayName} resumed.", () => _printers.ResumeAsync(printer.Name))
+            : RunAsync(printer, $"{printer.DisplayName} paused.", () => _printers.PauseAsync(printer.Name));
 
     public Task ClearPrinterQueueAsync(PrinterItem printer) =>
-        RunAsync(printer, $"Cleared the print queue for {printer.Name}.", () => _printers.ClearQueueAsync(printer.Name));
+        RunAsync(printer, $"Cleared the print queue for {printer.DisplayName}.", () => _printers.ClearQueueAsync(printer.Name));
 
     public Task PrintTestPageAsync(PrinterItem printer) =>
-        RunAsync(printer, $"Test page sent to {printer.Name}.", () => _printers.PrintTestPageAsync(printer.Name));
+        RunAsync(printer, $"Test page sent to {printer.DisplayName}.", () => _printers.PrintTestPageAsync(printer.Name));
 
     public Task ForgetPrinterAsync(PrinterItem printer) =>
-        RunAsync(printer, $"{printer.Name} was removed from this PC.", () => _printers.RemoveAsync(printer.Name));
+        RunAsync(printer, $"{printer.DisplayName} was removed from this PC.", () => _printers.RemoveAsync(printer.Name));
 
     public void OpenPrinterQueue(PrinterItem printer)
     {
         try { PrinterService.OpenQueue(printer.Name); }
         catch (Exception ex) { Report("Couldn't open the print queue", ex.Message); }
-    }
-
-    /// <summary>Called after a device was paired from the "Add a device" window.</summary>
-    public void ReportPaired(string name)
-    {
-        Report("Device added", $"{name} was added.");
-        _ = RefreshAsync(keepStatusMessage: true);
     }
 
     private async Task RunAsync(DeviceItemBase? item, string successMessage, Func<Task> action)

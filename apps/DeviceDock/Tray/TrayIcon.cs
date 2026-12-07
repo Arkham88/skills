@@ -36,7 +36,12 @@ internal sealed class TrayIcon : IDisposable
         theme.ThemeChanged += (_, _) => _menu.Renderer = MenuRenderer.Create(theme.IsDark);
 
         // Rebuilt every time it opens, so it always shows the current state.
-        _menu.Opening += (_, _) => BuildMenu();
+        _menu.Opening += (_, _) =>
+        {
+            BuildMenu();
+            // Printers aren't watched while the window is closed; check them now (shown next time it opens).
+            _ = _hub.RefreshIfStaleAsync(TimeSpan.FromSeconds(30));
+        };
         // Build once so the menu has items the first time it opens.
         BuildMenu();
 
@@ -72,7 +77,7 @@ internal sealed class TrayIcon : IDisposable
         var text = $"DeviceDock\nBluetooth: {_hub.BluetoothStateText}";
         if (_hub.IsBluetoothOn) text += $" ({connected} connected)";
         var defaultPrinter = _hub.Printers.FirstOrDefault(p => p.IsDefault);
-        if (defaultPrinter != null) text += $"\nPrinter: {defaultPrinter.Name}";
+        if (defaultPrinter != null) text += $"\nPrinter: {defaultPrinter.DisplayName}";
 
         // The tray tooltip is limited to 127 characters.
         _notifyIcon.Text = text.Length > 127 ? text[..124] + "..." : text;
@@ -114,7 +119,6 @@ internal sealed class TrayIcon : IDisposable
             _menu.Items.Add(new ToolStripMenuItem("Bluetooth not available") { Enabled = false });
         }
 
-        _menu.Items.Add(new ToolStripMenuItem("Add a Bluetooth device…", null, (_, _) => _app.ShowAddDevice(DiscoveryKind.Bluetooth)));
         _menu.Items.Add(new ToolStripSeparator());
 
         // --- Printers ---
@@ -124,7 +128,7 @@ internal sealed class TrayIcon : IDisposable
             foreach (var printer in _hub.Printers)
             {
                 var p = printer;
-                defaultMenu.DropDownItems.Add(new ToolStripMenuItem(p.Name, null, (_, _) => _ = _hub.SetDefaultPrinterAsync(p))
+                defaultMenu.DropDownItems.Add(new ToolStripMenuItem(p.DisplayName, null, (_, _) => _ = _hub.SetDefaultPrinterAsync(p))
                 {
                     Checked = p.IsDefault,
                     Enabled = p.IsIdle,
@@ -142,8 +146,11 @@ internal sealed class TrayIcon : IDisposable
             _menu.Items.Add(new ToolStripMenuItem("No printers installed") { Enabled = false });
         }
 
-        _menu.Items.Add(new ToolStripMenuItem("Add a printer…", null, (_, _) => _app.ShowAddDevice(DiscoveryKind.Printers)));
         _menu.Items.Add(new ToolStripSeparator());
+        _menu.Items.Add(new ToolStripMenuItem("Add a device…", null, (_, _) => _app.ShowMainWindow())
+        {
+            ToolTipText = "Opens DeviceDock. New devices nearby appear under Other Devices.",
+        });
 
         // --- App ---
         _menu.Items.Add(CreateAppearanceMenu());
@@ -160,7 +167,7 @@ internal sealed class TrayIcon : IDisposable
     {
         if (devices.Count == 0) return;
         _menu.Items.Add(new ToolStripMenuItem(heading) { Enabled = false, Font = _boldFont });
-        foreach (var device in devices.OrderBy(d => d.GroupOrder).ThenBy(d => d.Name, StringComparer.CurrentCultureIgnoreCase))
+        foreach (var device in devices.OrderBy(d => d.GroupOrder).ThenBy(d => d.DisplayName, StringComparer.CurrentCultureIgnoreCase))
             _menu.Items.Add(CreateDeviceItem(device));
     }
 
@@ -180,7 +187,7 @@ internal sealed class TrayIcon : IDisposable
 
     private ToolStripMenuItem CreateDeviceItem(BluetoothDeviceItem device)
     {
-        var label = device.IsBusy ? $"{device.Name} — please wait…" : device.Name;
+        var label = device.IsBusy ? $"{device.DisplayName} — please wait…" : device.DisplayName;
         return new ToolStripMenuItem(label, null, (_, _) => _ = _hub.ToggleConnectionAsync(device))
         {
             Checked = device.IsConnected,
@@ -191,7 +198,7 @@ internal sealed class TrayIcon : IDisposable
 
     private ToolStripMenuItem CreatePrinterItem(PrinterItem printer)
     {
-        var item = new ToolStripMenuItem($"{printer.Name} — {printer.StatusText}") { Enabled = printer.IsIdle };
+        var item = new ToolStripMenuItem($"{printer.DisplayName} — {printer.StatusText}") { Enabled = printer.IsIdle };
         item.DropDownItems.Add(new ToolStripMenuItem("Set as default", null, (_, _) => _ = _hub.SetDefaultPrinterAsync(printer))
         {
             Enabled = !printer.IsDefault,

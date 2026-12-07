@@ -1,7 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -11,12 +14,22 @@ using System.Windows.Media.Imaging;
 using DeviceDock.Models;
 using DeviceDock.Services;
 using DeviceDock.Tray;
+using Windows.Devices.Enumeration;
 
 namespace DeviceDock.Views;
 
+/// <summary>
+/// The main window: Bluetooth on/off, "My Devices" (everything set up on this PC, with a
+/// connected / not connected symbol) and "Other Devices" (nearby devices that can be added).
+/// The window is closed, not hidden, when you close it, so it uses no memory or radio time
+/// while you aren't looking at it.
+/// </summary>
 public partial class MainWindow : Window
 {
     private readonly DeviceHub _hub;
+    private readonly DiscoveryService _discovery;
+    private readonly ListCollectionView _myDevices;
+    private readonly ListCollectionView _otherDevices;
 
     public MainWindow(DeviceHub hub)
     {
@@ -26,45 +39,26 @@ public partial class MainWindow : Window
         SetWindowIcon();
         RefreshStartupCheckBox();
 
-        _connected = CreateDeviceView(connected: true);
-        _notConnected = CreateDeviceView(connected: false);
-        ConnectedList.ItemsSource = _connected;
-        NotConnectedList.ItemsSource = _notConnected;
-        ConnectedList.GroupStyle.Add((GroupStyle)FindResource("DeviceGroupStyle"));
-        NotConnectedList.GroupStyle.Add((GroupStyle)FindResource("DeviceGroupStyle"));
-        UpdateSectionCounts();
-    }
+        _myDevices = CreateGroupedView(_hub.AllDevices);
+        MyDevicesList.ItemsSource = _myDevices;
+        MyDevicesList.GroupStyle.Add((GroupStyle)FindResource("DeviceGroupStyle"));
 
-    private readonly ListCollectionView _connected;
-    private readonly ListCollectionView _notConnected;
+        _discovery = new DiscoveryService(Dispatcher);
+        _otherDevices = CreateGroupedView(_discovery.Devices);
+        OtherDevicesList.ItemsSource = _otherDevices;
+        OtherDevicesList.GroupStyle.Add((GroupStyle)FindResource("DeviceGroupStyle"));
+        _discovery.InitialScanCompleted += (_, _) => UpdateEmptyTexts();
 
-    /// <summary>
-    /// One of the two lists: connected or not connected devices, grouped by type and sorted by name.
-    /// "Live" filtering moves a device to the other list as soon as it connects or disconnects.
-    /// </summary>
-    private ListCollectionView CreateDeviceView(bool connected)
-    {
-        var view = new ListCollectionView(_hub.AllDevices)
+        // Search for nearby devices only while this window is open; restart when Bluetooth is switched.
+        _hub.PropertyChanged += Hub_PropertyChanged;
+        Loaded += (_, _) => StartDiscovery();
+        Closed += (_, _) =>
         {
-            Filter = item => ((DeviceItemBase)item).IsConnectedNow == connected,
-            IsLiveFiltering = true,
-            IsLiveSorting = true,
+            _hub.PropertyChanged -= Hub_PropertyChanged;
+            _discovery.Dispose();
         };
-        view.LiveFilteringProperties.Add(nameof(DeviceItemBase.IsConnectedNow));
-        view.LiveSortingProperties.Add(nameof(DeviceItemBase.DisplayName));
-        view.GroupDescriptions.Add(new PropertyGroupDescription(nameof(DeviceItemBase.GroupLabel)));
-        view.SortDescriptions.Add(new SortDescription(nameof(DeviceItemBase.GroupOrder), ListSortDirection.Ascending));
-        view.SortDescriptions.Add(new SortDescription(nameof(DeviceItemBase.DisplayName), ListSortDirection.Ascending));
-        ((INotifyCollectionChanged)view).CollectionChanged += (_, _) => UpdateSectionCounts();
-        return view;
-    }
 
-    private void UpdateSectionCounts()
-    {
-        ConnectedCountText.Text = _connected.Count.ToString();
-        NotConnectedCountText.Text = _notConnected.Count.ToString();
-        ConnectedEmptyText.Visibility = _connected.IsEmpty ? Visibility.Visible : Visibility.Collapsed;
-        NotConnectedEmptyText.Visibility = _notConnected.IsEmpty ? Visibility.Visible : Visibility.Collapsed;
+        UpdateEmptyTexts();
     }
 
     private static App CurrentApp => (App)Application.Current;
@@ -78,22 +72,132 @@ public partial class MainWindow : Window
 
     public void RefreshStartupCheckBox() => StartupCheckBox.IsChecked = StartupService.IsEnabled;
 
-    // Closing the window keeps the app running in the tray.
-    protected override void OnClosing(CancelEventArgs e)
+    /// <summary>A list grouped by device type ("Keyboards", "Printers"…) and sorted by name.</summary>
+    private ListCollectionView CreateGroupedView(System.Collections.IList source)
     {
-        if (!CurrentApp.IsExiting)
+        var view = new ListCollectionView(source) { IsLiveSorting = true };
+        view.LiveSortingProperties.Add(nameof(DeviceItemBase.DisplayName));
+        view.GroupDescriptions.Add(new PropertyGroupDescription(nameof(DeviceItemBase.GroupLabel)));
+        view.SortDescriptions.Add(new SortDescription(nameof(DeviceItemBase.GroupOrder), ListSortDirection.Ascending));
+        view.SortDescriptions.Add(new SortDescription(nameof(DeviceItemBase.DisplayName), ListSortDirection.Ascending));
+        ((INotifyCollectionChanged)view).CollectionChanged += (_, _) => UpdateEmptyTexts();
+        return view;
+    }
+
+    private void UpdateEmptyTexts()
+    {
+        if (MyDevicesEmptyText == null) return; // still loading
+        MyDevicesEmptyText.Visibility = _myDevices.IsEmpty ? Visibility.Visible : Visibility.Collapsed;
+        OtherDevicesEmptyText.Visibility = _otherDevices.IsEmpty ? Visibility.Visible : Visibility.Collapsed;
+        OtherDevicesEmptyText.Text = _hub.IsBluetoothOn || !_hub.HasBluetooth
+            ? "Looking for devices nearby… Make sure the device is turned on and in pairing mode."
+            : "Bluetooth is off, so only network printers are shown. Turn Bluetooth on to find headphones, keyboards and mice.";
+    }
+
+    private void Hub_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(DeviceHub.IsBluetoothOn) && IsLoaded)
+            StartDiscovery();
+    }
+
+    private void StartDiscovery()
+    {
+        try
         {
-            e.Cancel = true;
-            Hide();
+            _discovery.Start(includeBluetooth: _hub.IsBluetoothOn);
+            ScanProgress.Visibility = Visibility.Visible;
         }
-        base.OnClosing(e);
+        catch (Exception)
+        {
+            ScanProgress.Visibility = Visibility.Collapsed;
+        }
+        UpdateEmptyTexts();
     }
 
     private static T ItemOf<T>(object sender) => (T)((FrameworkElement)sender).DataContext;
 
-    private async void Refresh_Click(object sender, RoutedEventArgs e) => await _hub.RefreshAsync();
+    private async void Refresh_Click(object sender, RoutedEventArgs e)
+    {
+        await _hub.RefreshAsync();
+        StartDiscovery();
+    }
 
     private void StartupCheckBox_Click(object sender, RoutedEventArgs e) => CurrentApp.ToggleStartWithWindows();
+
+    // ---------- Renaming ----------
+
+    private void Rename_Click(object sender, RoutedEventArgs e)
+    {
+        var device = ItemOf<DeviceItemBase>(sender);
+        var name = DeviceNameWindow.ShowRename(this, device.DisplayName, device.OriginalName);
+        if (name != null) _hub.SetNickname(device, name);
+    }
+
+    // ---------- Adding a nearby device ----------
+
+    private async void Pair_Click(object sender, RoutedEventArgs e)
+    {
+        var device = ItemOf<DiscoveredDevice>(sender);
+        var printersBefore = _hub.Printers.Select(p => p.Name).ToHashSet();
+        var address = device.Type == DeviceType.Printer ? null : device.BluetoothAddressHex;
+
+        device.IsBusy = true;
+        device.StatusText = "";
+        try
+        {
+            await DiscoveryService.PairAsync(device, PromptAsync);
+        }
+        catch (OperationCanceledException)
+        {
+            device.StatusText = "Not added. Click Add to try again.";
+            device.IsBusy = false;
+            return;
+        }
+        catch (Exception ex)
+        {
+            device.StatusText = ex.Message;
+            device.IsBusy = false;
+            return;
+        }
+
+        _discovery.Devices.Remove(device);
+        var added = await _hub.FindNewlyAddedAsync(address, printersBefore);
+
+        // The big green check, and the chance to give it a memorable name.
+        var name = DeviceNameWindow.ShowAdded(this, added?.DisplayName ?? device.DisplayName);
+        if (added != null && name != null)
+            _hub.SetNickname(added, name);
+    }
+
+    /// <summary>Asks the user to confirm a pairing number, or to type a PIN, when the device requires it.</summary>
+    private Task<PairingAnswer> PromptAsync(DevicePairingKinds kind, string? pin) =>
+        Dispatcher.InvokeAsync(() =>
+        {
+            switch (kind)
+            {
+                case DevicePairingKinds.DisplayPin:
+                    // Show the number without blocking, so the user can type it on the device.
+                    Dispatcher.BeginInvoke(() => MessageBox.Show(this,
+                        $"Type this number on the device, then press Enter on it:\n\n{pin}",
+                        "Type this number", MessageBoxButton.OK, MessageBoxImage.Information));
+                    return new PairingAnswer(true);
+
+                case DevicePairingKinds.ConfirmPinMatch:
+                    var match = MessageBox.Show(this,
+                        $"Does the device show this number?\n\n{pin}\n\nClick Yes if it matches.",
+                        "Check the number", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                    return new PairingAnswer(match == MessageBoxResult.Yes);
+
+                case DevicePairingKinds.ProvidePin:
+                    var entered = PinDialog.Ask(this);
+                    return entered == null ? new PairingAnswer(false) : new PairingAnswer(true, entered);
+
+                default:
+                    return new PairingAnswer(true);
+            }
+        }).Task;
+
+    private void WindowsSettings_Click(object sender, RoutedEventArgs e) => OpenUri("ms-settings:bluetooth");
 
     // ---------- Bluetooth ----------
 
@@ -114,11 +218,9 @@ public partial class MainWindow : Window
     private async void BluetoothForget_Click(object sender, RoutedEventArgs e)
     {
         var device = ItemOf<BluetoothDeviceItem>(sender);
-        if (Ask($"Forget {device.Name}?\n\nIt will be removed from this PC. To use it again, click \"Add a Bluetooth device\" and add it again.", "Forget device"))
+        if (Ask($"Forget {device.DisplayName}?\n\nIt will be removed from this PC. To use it again, find it under Other Devices and click Add.", "Forget device"))
             await _hub.ForgetBluetoothAsync(device);
     }
-
-    private void AddBluetooth_Click(object sender, RoutedEventArgs e) => CurrentApp.ShowAddDevice(DiscoveryKind.Bluetooth);
 
     // ---------- Printers ----------
 
@@ -144,7 +246,7 @@ public partial class MainWindow : Window
     private async void PrinterClear_Click(object sender, RoutedEventArgs e)
     {
         var printer = ItemOf<PrinterItem>(sender);
-        if (Ask($"Cancel every document waiting to print on {printer.Name}?\n\nThey won't be printed.", "Cancel documents"))
+        if (Ask($"Cancel every document waiting to print on {printer.DisplayName}?\n\nThey won't be printed.", "Cancel documents"))
             await _hub.ClearPrinterQueueAsync(printer);
     }
 
@@ -154,7 +256,7 @@ public partial class MainWindow : Window
     private async void PrinterForget_Click(object sender, RoutedEventArgs e)
     {
         var printer = ItemOf<PrinterItem>(sender);
-        if (Ask($"Forget {printer.Name}?\n\nIt will be removed from this PC. To use it again, click \"Add a printer\" and add it again.", "Forget printer"))
+        if (Ask($"Forget {printer.DisplayName}?\n\nIt will be removed from this PC. To use it again, find it under Other Devices and click Add.", "Forget printer"))
             await _hub.ForgetPrinterAsync(printer);
     }
 
@@ -162,10 +264,6 @@ public partial class MainWindow : Window
     private bool Ask(string question, string title) =>
         MessageBox.Show(this, question, title, MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No)
             == MessageBoxResult.Yes;
-
-    private void AddPrinter_Click(object sender, RoutedEventArgs e) => CurrentApp.ShowAddDevice(DiscoveryKind.Printers);
-
-    private void PrinterSettings_Click(object sender, RoutedEventArgs e) => OpenUri("ms-settings:printers");
 
     internal static void OpenUri(string uri)
     {

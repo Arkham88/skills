@@ -16,7 +16,11 @@ public sealed class PrinterItem : DeviceItemBase
 
     public string Name { get; }
 
-    public override string DisplayName => Name;
+    public override string OriginalName => Name;
+
+    public override string? NicknameKey => KeyFor(Name);
+
+    public static string KeyFor(string printerName) => "printer:" + printerName;
 
     /// <summary>A printer counts as connected when Windows can reach it (it isn't offline).</summary>
     public override bool IsConnectedNow => !IsOffline;
@@ -38,7 +42,7 @@ public sealed class PrinterItem : DeviceItemBase
     public bool IsOffline
     {
         get => _isOffline;
-        set { if (Set(ref _isOffline, value)) { Raise(nameof(StatusText)); Raise(nameof(IsConnectedNow)); } }
+        set { if (Set(ref _isOffline, value)) { Raise(nameof(StatusText)); RaiseConnectionChanged(); } }
     }
 
     public bool IsNetwork

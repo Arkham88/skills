@@ -10,10 +10,10 @@ the first time Windows asks for permission. Light and dark mode follow your Wind
 
 **From the tray icon** (right-click):
 - Turn Bluetooth on or off.
-- Click any Bluetooth device to connect or disconnect it. The menu lists connected devices first, then the others.
+- Click any Bluetooth device to connect or disconnect it. Connected devices are listed first.
 - Pick your default printer in one click.
-- For each printer: pause/resume, clear the queue, or open the queue.
-- Open "Add a Bluetooth device" or "Add a printer".
+- For each printer: pause/resume, cancel waiting documents, or see what's printing.
+- **Add a device…** opens the window, where nearby devices appear under Other Devices.
 - Choose **Appearance**: Match Windows (default), Light or Dark.
 - Turn "Start with Windows" on or off.
 
@@ -22,21 +22,36 @@ Hover over it to see how many devices are connected and which printer is the def
 
 **In the main window:**
 - **Bluetooth** on/off switch at the top.
-- **Connected devices**: everything ready to use right now, grouped by type
-  (Headphones & speakers, Keyboards, Mice, Game controllers, Phones, Printers, Computers, Other devices).
-- **Not connected devices**: devices the PC knows but that aren't connected (including printers that are
-  offline), grouped the same way. A device moves between the two lists by itself when it connects or disconnects.
-- Bluetooth devices have **Connect/Disconnect** and **Forget** buttons.
-- Printers show their status, with a hint when something's wrong ("Offline (is it turned on?)"), and have
-  **Set default**, **Pause/Resume**, **Forget** and **More** (see what's printing, cancel waiting documents,
-  print a test page) buttons.
-- **Forget** removes a device or printer from the PC after a Yes/No question. It can be added again later.
-- **Add something new**: buttons to add a Bluetooth device or a printer. The Add window lists nearby devices
-  in pairing mode and network printers (WSD), shows their type when the device reports it, and handles PIN
-  and code-confirmation prompts.
+- **My Devices**: every Bluetooth device and printer set up on this PC, grouped by type (Headphones & speakers,
+  Keyboards, Mice, Game controllers, Phones, Printers, Computers, Other devices). A symbol on the left shows
+  whether each one is connected right now: a green circle with a white check, or an empty grey circle.
+  - Bluetooth devices: **Connect/Disconnect** and **Forget**.
+  - Printers: **Set default**, **Pause/Resume**, **Forget** and **More** (see what's printing, cancel waiting
+    documents, print a test page). Offline printers say "Offline (is it turned on?)".
+  - **Click a device's name to rename it** to something memorable, like "Kitchen printer".
+- **Other Devices**: new devices nearby, found while the window is open: Bluetooth devices in pairing mode and
+  network printers. Click **Add**. DeviceDock handles PIN and number-check prompts, then shows a big green
+  check with "Now connected" and offers to give the device a name you'll remember (or **Skip**).
+- **Forget** removes a device or printer after a Yes/No question. It can be added again later.
 
-Closing the window keeps DeviceDock running in the tray. Use **Exit** in the tray menu to quit.
-Starting it a second time opens the existing window.
+Nicknames are kept in DeviceDock's settings, so they show in DeviceDock (window and tray menu) but don't
+change the name Windows and other apps use.
+
+## Light on resources, and what happens when it's closed
+
+- DeviceDock doesn't keep your devices connected; **Windows does**. DeviceDock only asks Windows to make
+  changes (connect, disconnect, set default printer…). Your devices keep working the same whether DeviceDock
+  is running, closed, or uninstalled.
+- Closing the window frees it completely; only the small tray icon keeps running. While the window is closed
+  there's no polling and no searching for devices: Bluetooth changes arrive as notifications from Windows.
+  Searching for new devices runs only while the window is open.
+- Exiting or closing DeviceDock never undoes anything. Pairings, the default printer, paused printers and the
+  Bluetooth on/off state stay as they are. The only files DeviceDock writes are
+  `%AppData%\DeviceDock\settings.json` (theme and nicknames) and, if you turn it on, a "Start with Windows"
+  entry for your user account.
+- One thing to know: a Bluetooth device you **Disconnect** with DeviceDock stays disconnected (even after a
+  restart) until you click **Connect**, because of how disconnecting works (see below). If DeviceDock is ever
+  removed, such a device can be turned back on in Device Manager.
 
 ## Requirements
 

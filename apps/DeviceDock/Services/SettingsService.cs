@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 
@@ -19,6 +20,10 @@ public sealed class AppSettings
 
     /// <summary>Whether the "Windows will ask for permission, click Yes" note has been shown.</summary>
     public bool HasSeenPermissionNote { get; set; }
+
+    /// <summary>Names the user gave their devices, such as "Kitchen printer".
+    /// Keys look like "bt:AABBCCDDEEFF" or "printer:HP OfficeJet Pro 9015e".</summary>
+    public Dictionary<string, string> Nicknames { get; set; } = new();
 
     private static readonly string FilePath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "DeviceDock", "settings.json");

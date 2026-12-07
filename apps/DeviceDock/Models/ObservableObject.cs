@@ -38,10 +38,50 @@ public abstract class DeviceItemBase : ObservableObject
 
     public string Glyph => DeviceTypes.Glyph(Type);
 
-    public abstract string DisplayName { get; }
+    /// <summary>The name the device itself reports (for printers, the Windows printer name).</summary>
+    public abstract string OriginalName { get; }
 
-    /// <summary>Decides whether the device is listed under "Connected devices" or "Not connected devices".</summary>
+    /// <summary>Where this device's nickname is stored in the settings file, or null if it can't have one.</summary>
+    public abstract string? NicknameKey { get; }
+
+    private string? _nickname;
+
+    /// <summary>A name the user chose, such as "Grandma's headphones". Kept only in DeviceDock's settings.</summary>
+    public string? Nickname
+    {
+        get => _nickname;
+        set
+        {
+            var clean = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+            if (!Set(ref _nickname, clean)) return;
+            Raise(nameof(DisplayName));
+            Raise(nameof(HasNickname));
+        }
+    }
+
+    public bool HasNickname => Nickname != null;
+
+    /// <summary>The name shown everywhere in DeviceDock: the nickname if there is one.</summary>
+    public string DisplayName => Nickname ?? OriginalName;
+
+    /// <summary>For the "(original name)" hint under a renamed device.</summary>
+    protected void RaiseOriginalNameChanged()
+    {
+        Raise(nameof(OriginalName));
+        Raise(nameof(DisplayName));
+    }
+
+    /// <summary>True when the device is connected and ready (a printer: switched on and reachable).
+    /// Shown as the green check beside the device.</summary>
     public abstract bool IsConnectedNow { get; }
+
+    public string ConnectionText => IsConnectedNow ? "Connected" : "Not connected";
+
+    protected void RaiseConnectionChanged()
+    {
+        Raise(nameof(IsConnectedNow));
+        Raise(nameof(ConnectionText));
+    }
 
     private bool _isBusy;
 
