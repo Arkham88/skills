@@ -69,14 +69,11 @@ public partial class MainWindow : Window
     private async void BluetoothPrimary_Click(object sender, RoutedEventArgs e) =>
         await _hub.ToggleConnectionAsync(ItemOf<BluetoothDeviceItem>(sender));
 
-    private async void BluetoothRemove_Click(object sender, RoutedEventArgs e)
+    private async void BluetoothForget_Click(object sender, RoutedEventArgs e)
     {
         var device = ItemOf<BluetoothDeviceItem>(sender);
-        var answer = MessageBox.Show(this,
-            $"Remove {device.Name}?\n\nYou'll need to pair it again to use it with this PC.",
-            "Remove device", MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.Cancel);
-        if (answer == MessageBoxResult.OK)
-            await _hub.RemoveBluetoothAsync(device);
+        if (Ask($"Forget {device.Name}?\n\nIt will be removed from this PC. To use it again, click \"Add a Bluetooth device\" and add it again.", "Forget device"))
+            await _hub.ForgetBluetoothAsync(device);
     }
 
     private void AddBluetooth_Click(object sender, RoutedEventArgs e) => CurrentApp.ShowAddDevice(DiscoveryKind.Bluetooth);
@@ -105,23 +102,24 @@ public partial class MainWindow : Window
     private async void PrinterClear_Click(object sender, RoutedEventArgs e)
     {
         var printer = ItemOf<PrinterItem>(sender);
-        var answer = MessageBox.Show(this, $"Cancel every document waiting to print on {printer.Name}?",
-            "Clear print queue", MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.Cancel);
-        if (answer == MessageBoxResult.OK)
+        if (Ask($"Cancel every document waiting to print on {printer.Name}?\n\nThey won't be printed.", "Cancel documents"))
             await _hub.ClearPrinterQueueAsync(printer);
     }
 
     private async void PrinterTestPage_Click(object sender, RoutedEventArgs e) =>
         await _hub.PrintTestPageAsync(ItemOf<PrinterItem>(sender));
 
-    private async void PrinterRemove_Click(object sender, RoutedEventArgs e)
+    private async void PrinterForget_Click(object sender, RoutedEventArgs e)
     {
         var printer = ItemOf<PrinterItem>(sender);
-        var answer = MessageBox.Show(this, $"Remove {printer.Name} from this PC?",
-            "Remove printer", MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.Cancel);
-        if (answer == MessageBoxResult.OK)
-            await _hub.RemovePrinterAsync(printer);
+        if (Ask($"Forget {printer.Name}?\n\nIt will be removed from this PC. To use it again, click \"Add a printer\" and add it again.", "Forget printer"))
+            await _hub.ForgetPrinterAsync(printer);
     }
+
+    /// <summary>A plain Yes/No question. "No" is the safe default.</summary>
+    private bool Ask(string question, string title) =>
+        MessageBox.Show(this, question, title, MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No)
+            == MessageBoxResult.Yes;
 
     private void AddPrinter_Click(object sender, RoutedEventArgs e) => CurrentApp.ShowAddDevice(DiscoveryKind.Printers);
 

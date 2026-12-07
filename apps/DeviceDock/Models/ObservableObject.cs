@@ -29,8 +29,16 @@ public abstract class DeviceItemBase : ObservableObject
     public bool IsBusy
     {
         get => _isBusy;
-        set { if (Set(ref _isBusy, value)) Raise(nameof(IsIdle)); }
+        set
+        {
+            if (!Set(ref _isBusy, value)) return;
+            Raise(nameof(IsIdle));
+            OnBusyChanged();
+        }
     }
+
+    /// <summary>Lets rows update labels such as "Please wait…" while busy.</summary>
+    protected virtual void OnBusyChanged() { }
 
     public bool IsIdle => !_isBusy;
 }

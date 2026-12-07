@@ -57,16 +57,21 @@ public sealed class PrinterItem : DeviceItemBase
         set { if (Set(ref _state, value)) Raise(nameof(StatusText)); }
     }
 
-    public string PauseActionText => IsPaused ? "Resume" : "Pause";
+    public string PauseActionText => IsBusy ? "Please wait…" : IsPaused ? "Resume" : "Pause";
 
+    protected override void OnBusyChanged() => Raise(nameof(PauseActionText));
+
+    /// <summary>A short, plain-language status, with a hint about what to do when something's wrong.</summary>
     public string StatusText
     {
         get
         {
             var parts = new List<string>();
-            if (IsDefault) parts.Add("Default");
-            parts.Add(IsPaused ? "Paused" : IsOffline ? "Offline" : State);
-            if (JobCount > 0) parts.Add(JobCount == 1 ? "1 job" : $"{JobCount} jobs");
+            if (IsDefault) parts.Add("Default printer");
+            parts.Add(IsPaused ? "Paused (click Resume to print)"
+                : IsOffline ? "Offline (is it turned on?)"
+                : State);
+            if (JobCount > 0) parts.Add(JobCount == 1 ? "1 document waiting" : $"{JobCount} documents waiting");
             return string.Join(" · ", parts);
         }
     }

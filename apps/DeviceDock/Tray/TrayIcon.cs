@@ -15,17 +15,25 @@ internal sealed class TrayIcon : IDisposable
 {
     private readonly App _app;
     private readonly DeviceHub _hub;
+    private readonly ThemeService _theme;
     private readonly NotifyIcon _notifyIcon;
     private readonly ContextMenuStrip _menu = new();
     private readonly Icon _onIcon = IconFactory.Create(active: true);
     private readonly Icon _offIcon = IconFactory.Create(active: false);
-    private readonly Font _boldFont;
+    private readonly Font _font = new("Segoe UI", 11f);
+    private readonly Font _boldFont = new("Segoe UI", 11f, FontStyle.Bold);
 
-    public TrayIcon(App app, DeviceHub hub)
+    public TrayIcon(App app, DeviceHub hub, ThemeService theme)
     {
         _app = app;
         _hub = hub;
-        _boldFont = new Font(_menu.Font, FontStyle.Bold);
+        _theme = theme;
+
+        // Larger text than a normal menu, so it's easy to read.
+        _menu.Font = _font;
+        _menu.ShowItemToolTips = true;
+        _menu.Renderer = MenuRenderer.Create(theme.IsDark);
+        theme.ThemeChanged += (_, _) => _menu.Renderer = MenuRenderer.Create(theme.IsDark);
 
         // Rebuilt every time it opens, so it always shows the current state.
         _menu.Opening += (_, _) => BuildMenu();
@@ -82,7 +90,8 @@ internal sealed class TrayIcon : IDisposable
         // --- Bluetooth ---
         if (_hub.HasBluetooth)
         {
-            _menu.Items.Add(new ToolStripMenuItem("Bluetooth", null, (_, _) => _ = _hub.ToggleBluetoothAsync())
+            _menu.Items.Add(new ToolStripMenuItem(_hub.IsBluetoothOn ? "Bluetooth is on" : "Bluetooth is off", null,
+                (_, _) => _ = _hub.ToggleBluetoothAsync())
             {
                 Checked = _hub.IsBluetoothOn,
                 ToolTipText = "Click to turn Bluetooth " + (_hub.IsBluetoothOn ? "off" : "on"),
@@ -134,6 +143,7 @@ internal sealed class TrayIcon : IDisposable
         _menu.Items.Add(new ToolStripSeparator());
 
         // --- App ---
+        _menu.Items.Add(CreateAppearanceMenu());
         _menu.Items.Add(new ToolStripMenuItem("Start with Windows", null, (_, _) => _app.ToggleStartWithWindows())
         {
             Checked = StartupService.IsEnabled,
@@ -143,14 +153,28 @@ internal sealed class TrayIcon : IDisposable
         _menu.ResumeLayout();
     }
 
+    private ToolStripMenuItem CreateAppearanceMenu()
+    {
+        var menu = new ToolStripMenuItem("Appearance");
+        void Add(string text, ThemeChoice choice) =>
+            menu.DropDownItems.Add(new ToolStripMenuItem(text, null, (_, _) => _theme.SetChoice(choice))
+            {
+                Checked = _theme.Choice == choice,
+            });
+        Add("Match Windows", ThemeChoice.MatchWindows);
+        Add("Light", ThemeChoice.Light);
+        Add("Dark", ThemeChoice.Dark);
+        return menu;
+    }
+
     private ToolStripMenuItem CreateDeviceItem(BluetoothDeviceItem device)
     {
-        var label = device.IsBusy ? $"{device.Name} — working…" : $"{device.Name} — {device.StatusText}";
+        var label = device.IsBusy ? $"{device.Name} — please wait…" : $"{device.Name} — {device.StatusText}";
         return new ToolStripMenuItem(label, null, (_, _) => _ = _hub.ToggleConnectionAsync(device))
         {
             Checked = device.IsConnected,
             Enabled = device.IsIdle,
-            ToolTipText = $"Click to {device.ActionText.ToLowerInvariant()}",
+            ToolTipText = device.IsConnected ? "Click to disconnect" : "Click to connect",
         };
     }
 
@@ -162,11 +186,11 @@ internal sealed class TrayIcon : IDisposable
             Enabled = !printer.IsDefault,
         });
         item.DropDownItems.Add(new ToolStripMenuItem(printer.PauseActionText, null, (_, _) => _ = _hub.TogglePausePrinterAsync(printer)));
-        item.DropDownItems.Add(new ToolStripMenuItem("Clear print queue", null, (_, _) => _ = _hub.ClearPrinterQueueAsync(printer))
+        item.DropDownItems.Add(new ToolStripMenuItem("Cancel documents waiting to print", null, (_, _) => _ = _hub.ClearPrinterQueueAsync(printer))
         {
             Enabled = printer.JobCount > 0,
         });
-        item.DropDownItems.Add(new ToolStripMenuItem("Open print queue", null, (_, _) => _hub.OpenPrinterQueue(printer)));
+        item.DropDownItems.Add(new ToolStripMenuItem("See what's printing", null, (_, _) => _hub.OpenPrinterQueue(printer)));
         return item;
     }
 
@@ -177,6 +201,7 @@ internal sealed class TrayIcon : IDisposable
         _menu.Dispose();
         _onIcon.Dispose();
         _offIcon.Dispose();
+        _font.Dispose();
         _boldFont.Dispose();
     }
 }

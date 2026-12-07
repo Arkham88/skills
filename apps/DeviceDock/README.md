@@ -3,6 +3,9 @@
 A small Windows app that lives in the notification area (system tray) and gives you
 **one-click control of Bluetooth devices and printers**.
 
+Designed to be easy for anyone: large text and buttons, plain words, and a short explanation
+the first time Windows asks for permission. Light and dark mode follow your Windows setting automatically.
+
 ## What it does
 
 **From the tray icon** (right-click):
@@ -11,14 +14,16 @@ A small Windows app that lives in the notification area (system tray) and gives 
 - Pick your default printer in one click.
 - For each printer: pause/resume, clear the queue, or open the queue.
 - Open "Add a Bluetooth device" or "Add a printer".
+- Choose **Appearance**: Match Windows (default), Light or Dark.
 - Turn "Start with Windows" on or off.
 
 Left-click the icon to open the main window. The icon is blue when Bluetooth is on and grey when it's off.
 Hover over it to see how many devices are connected and which printer is the default.
 
 **In the main window:**
-- **Bluetooth**: an on/off switch; each paired device with its status and **Connect/Disconnect** and **Remove** buttons.
-- **Printers**: each printer with its status (Default, Ready, Offline, Paused, jobs waiting) and **Set default**, **Pause/Resume** and **⋯** (open queue, clear queue, print a test page, remove) buttons.
+- **Bluetooth**: an on/off switch; each paired device with its status (Connected / Not connected) and **Connect/Disconnect** and **Forget** buttons.
+- **Printers**: each printer with its status, including a hint when something's wrong ("Offline (is it turned on?)"), and **Set default**, **Pause/Resume**, **Forget** and **More** (see what's printing, cancel waiting documents, print a test page) buttons.
+- **Forget** removes a device or printer from the PC after a Yes/No question. It can be added again later.
 - **Add a Bluetooth device / Add a printer**: lists nearby devices in pairing mode and network printers (WSD) with an **Add** button. Handles PIN and code-confirmation prompts.
 
 Closing the window keeps DeviceDock running in the tray. Use **Exit** in the tray menu to quit.
@@ -26,7 +31,7 @@ Starting it a second time opens the existing window.
 
 ## Requirements
 
-- Windows 10 version 2004 or later, or Windows 11.
+- Windows 10 version 2004 or later, or Windows 11. **Windows only**: it doesn't run on macOS or Linux.
 - To build: the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0).
   The published single-file `.exe` needs nothing installed.
 
@@ -64,8 +69,8 @@ Windows SmartScreen may warn about an unsigned app the first time you run it. Ch
 - **Why connect/disconnect asks for admin rights:** Windows has no public API that lets apps disconnect a
   Bluetooth device while keeping it paired. DeviceDock uses the most reliable workaround, which is the
   same as disabling the device in Device Manager. A device that DeviceDock disconnected shows as
-  **Turned off**, and stays disconnected until you click **Connect**. To avoid the prompt each time,
-  run DeviceDock as administrator.
+  **Not connected**, and stays disconnected until you click **Connect**. The first time, DeviceDock explains
+  the Windows prompt in plain words. To avoid the prompt each time, run DeviceDock as administrator.
 - **Connect** only works if the device is on and in range. Some devices (especially phones) connect only when
   they're in use.
 - **Adding printers** finds printers that announce themselves with WSD, plus Bluetooth printers. Some
@@ -84,6 +89,9 @@ Services/PrinterService.cs     Printers through WMI
 Services/DiscoveryService.cs   Finding and pairing new devices
 Services/Elevation.cs          Running PowerShell with a UAC prompt when needed
 Services/StartupService.cs     "Start with Windows" (per-user Run key)
+Services/ThemeService.cs       Light/dark mode, following Windows by default
+Services/SettingsService.cs    Preferences in %AppData%\DeviceDock\settings.json
 Tray/                    Tray icon and its menu
 Views/                   Main window, Add-device window, PIN dialog, styles
+Views/Themes/            Light.xaml and Dark.xaml colour sets
 ```

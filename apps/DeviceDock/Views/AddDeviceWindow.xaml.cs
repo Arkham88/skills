@@ -1,9 +1,7 @@
 using System;
 using System.Collections.Specialized;
-using System.Globalization;
 using System.Threading.Tasks;
 using System.Windows;
-using System.Windows.Data;
 using DeviceDock.Models;
 using DeviceDock.Services;
 using Windows.Devices.Enumeration;
@@ -27,13 +25,13 @@ public partial class AddDeviceWindow : Window
         if (kind == DiscoveryKind.Bluetooth)
         {
             Title = HeadingText.Text = "Add a Bluetooth device";
-            HintText.Text = "Turn on your device and put it in pairing mode (usually by holding its power or Bluetooth button). It will appear below.";
-            EmptyText.Text = "Nothing found yet. Make sure the device is in pairing mode and close to this PC.";
+            HintText.Text = "1. Turn on the device you want to add.\n2. Put it in pairing mode. On most devices you hold the power or Bluetooth button until a light flashes.\n3. When its name appears below, click Add.";
+            EmptyText.Text = "Nothing found yet. Make sure the device is turned on, in pairing mode, and close to this PC. It can take up to a minute.";
         }
         else
         {
             Title = HeadingText.Text = "Add a printer";
-            HintText.Text = "Showing printers on your network and nearby Bluetooth printers. Make sure the printer is on and connected to the same Wi-Fi network.";
+            HintText.Text = "1. Turn on the printer.\n2. Make sure it's connected to the same Wi-Fi as this PC.\n3. When its name appears below, click Add.";
             EmptyText.Text = "No new printers found. Some printers only show up in Windows settings; use the link below.";
         }
 
@@ -76,8 +74,8 @@ public partial class AddDeviceWindow : Window
         ScanText.Text = count switch
         {
             0 => _scanFinished ? "Still looking…" : "Looking for devices…",
-            1 => "1 device found. Still looking…",
-            _ => $"{count} devices found. Still looking…",
+            1 => "Found 1. Still looking for more…",
+            _ => $"Found {count}. Still looking for more…",
         };
         EmptyText.Visibility = _scanFinished && count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -95,7 +93,7 @@ public partial class AddDeviceWindow : Window
         }
         catch (OperationCanceledException)
         {
-            device.StatusText = "Cancelled";
+            device.StatusText = "Not added. Click Add to try again.";
         }
         catch (Exception ex)
         {
@@ -116,14 +114,14 @@ public partial class AddDeviceWindow : Window
                 case DevicePairingKinds.DisplayPin:
                     // Show the PIN without blocking, so the user can type it on the device.
                     Dispatcher.BeginInvoke(() => MessageBox.Show(this,
-                        $"Type this PIN on the device, then press Enter on it:\n\n{pin}",
-                        "Pairing PIN", MessageBoxButton.OK, MessageBoxImage.Information));
+                        $"Type this number on the device, then press Enter on it:\n\n{pin}",
+                        "Type this number", MessageBoxButton.OK, MessageBoxImage.Information));
                     return new PairingAnswer(true);
 
                 case DevicePairingKinds.ConfirmPinMatch:
                     var match = MessageBox.Show(this,
-                        $"Does the device show this code?\n\n{pin}",
-                        "Confirm pairing code", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                        $"Does the device show this number?\n\n{pin}\n\nClick Yes if it matches.",
+                        "Check the number", MessageBoxButton.YesNo, MessageBoxImage.Question);
                     return new PairingAnswer(match == MessageBoxResult.Yes);
 
                 case DevicePairingKinds.ProvidePin:
@@ -139,16 +137,4 @@ public partial class AddDeviceWindow : Window
         MainWindow.OpenUri(_kind == DiscoveryKind.Bluetooth ? "ms-settings:bluetooth" : "ms-settings:printers");
 
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
-}
-
-/// <summary>True when a string is not empty (used to show pairing errors on a row).</summary>
-public sealed class NonEmptyConverter : IValueConverter
-{
-    public static readonly NonEmptyConverter Instance = new();
-
-    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
-        value is string s && s.Length > 0;
-
-    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
-        throw new NotSupportedException();
 }

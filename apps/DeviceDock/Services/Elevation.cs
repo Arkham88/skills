@@ -56,7 +56,7 @@ public static class Elevation
             }
             catch (Win32Exception ex) when (ex.NativeErrorCode == ErrorCancelled)
             {
-                throw new OperationCanceledException("The administrator prompt was cancelled.");
+                throw new OperationCanceledException("Windows asked for permission and the answer was No, so nothing was changed.");
             }
         });
     }

@@ -28,9 +28,19 @@ public sealed class DiscoveredDevice : DeviceItemBase
 
     public string Glyph { get; }
 
+    /// <summary>A problem to show under the name (empty when there's none).</summary>
     public string StatusText
     {
         get => _statusText;
-        set => Set(ref _statusText, value);
+        set { if (Set(ref _statusText, value)) { Raise(nameof(SubText)); Raise(nameof(HasProblem)); } }
     }
+
+    public bool HasProblem => StatusText.Length > 0;
+
+    /// <summary>The line under the name: the problem if there is one, otherwise the kind of device.</summary>
+    public string SubText => HasProblem ? StatusText : KindText;
+
+    public string ButtonText => IsBusy ? "Adding…" : "Add";
+
+    protected override void OnBusyChanged() => Raise(nameof(ButtonText));
 }

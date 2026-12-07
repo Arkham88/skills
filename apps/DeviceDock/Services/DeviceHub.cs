@@ -39,7 +39,7 @@ public sealed class DeviceHub : ObservableObject, IDisposable
     public bool HasBluetooth
     {
         get => _hasBluetooth;
-        private set { if (Set(ref _hasBluetooth, value)) { Raise(nameof(NoBluetoothRadio)); Raise(nameof(BluetoothStateText)); } }
+        private set { if (Set(ref _hasBluetooth, value)) { Raise(nameof(NoBluetoothRadio)); Raise(nameof(BluetoothStateText)); Raise(nameof(IsBluetoothOffHintVisible)); } }
     }
 
     public bool NoBluetoothRadio => !HasBluetooth;
@@ -47,10 +47,13 @@ public sealed class DeviceHub : ObservableObject, IDisposable
     public bool IsBluetoothOn
     {
         get => _isBluetoothOn;
-        private set { if (Set(ref _isBluetoothOn, value)) Raise(nameof(BluetoothStateText)); }
+        private set { if (Set(ref _isBluetoothOn, value)) { Raise(nameof(BluetoothStateText)); Raise(nameof(IsBluetoothOffHintVisible)); } }
     }
 
     public string BluetoothStateText => !HasBluetooth ? "Not available" : IsBluetoothOn ? "On" : "Off";
+
+    /// <summary>True when the PC has Bluetooth but it's switched off (shows a hint in the window).</summary>
+    public bool IsBluetoothOffHintVisible => HasBluetooth && !IsBluetoothOn;
 
     public bool HasNoBluetoothDevices => BluetoothDevices.Count == 0;
 
@@ -67,6 +70,12 @@ public sealed class DeviceHub : ObservableObject, IDisposable
         get => _statusMessage;
         private set => Set(ref _statusMessage, value);
     }
+
+    /// <summary>
+    /// Called before an action that makes Windows show its "allow changes?" prompt.
+    /// The app uses it to explain, once, that clicking Yes is expected. Return false to cancel.
+    /// </summary>
+    public Func<bool>? BeforePermissionPrompt { get; set; }
 
     /// <summary>Raised after an action finishes (title, message), so the tray can show a notification.</summary>
     public event Action<string, string>? Notification;
@@ -210,16 +219,23 @@ public sealed class DeviceHub : ObservableObject, IDisposable
         device.IsConnected ? DisconnectAsync(device) : ConnectAsync(device);
 
     public Task DisconnectAsync(BluetoothDeviceItem device) =>
-        RunAsync(device, $"{device.Name} disconnected.", () => _bluetooth.DisconnectAsync(device));
+        ReadyForPermissionPrompt()
+            ? RunAsync(device, $"{device.Name} is disconnected.", () => _bluetooth.DisconnectAsync(device))
+            : Task.CompletedTask;
 
     public Task ConnectAsync(BluetoothDeviceItem device) =>
-        RunAsync(device, $"Connecting to {device.Name}… Make sure it's turned on and nearby.", () => _bluetooth.ConnectAsync(device));
+        ReadyForPermissionPrompt()
+            ? RunAsync(device, $"Connecting to {device.Name}. Make sure it's turned on and nearby.", () => _bluetooth.ConnectAsync(device))
+            : Task.CompletedTask;
 
-    public Task RemoveBluetoothAsync(BluetoothDeviceItem device) =>
-        RunAsync(device, $"{device.Name} removed.", () => _bluetooth.RemoveAsync(device));
+    private bool ReadyForPermissionPrompt() =>
+        Elevation.IsAdministrator || BeforePermissionPrompt?.Invoke() != false;
+
+    public Task ForgetBluetoothAsync(BluetoothDeviceItem device) =>
+        RunAsync(device, $"{device.Name} was removed from this PC.", () => _bluetooth.RemoveAsync(device));
 
     public Task SetDefaultPrinterAsync(PrinterItem printer) =>
-        RunAsync(printer, $"{printer.Name} is now your default printer.", () => _printers.SetDefaultAsync(printer.Name));
+        RunAsync(printer, $"{printer.Name} is now your default printer. Documents will print there.", () => _printers.SetDefaultAsync(printer.Name));
 
     public Task TogglePausePrinterAsync(PrinterItem printer) =>
         printer.IsPaused
@@ -232,8 +248,8 @@ public sealed class DeviceHub : ObservableObject, IDisposable
     public Task PrintTestPageAsync(PrinterItem printer) =>
         RunAsync(printer, $"Test page sent to {printer.Name}.", () => _printers.PrintTestPageAsync(printer.Name));
 
-    public Task RemovePrinterAsync(PrinterItem printer) =>
-        RunAsync(printer, $"{printer.Name} removed.", () => _printers.RemoveAsync(printer.Name));
+    public Task ForgetPrinterAsync(PrinterItem printer) =>
+        RunAsync(printer, $"{printer.Name} was removed from this PC.", () => _printers.RemoveAsync(printer.Name));
 
     public void OpenPrinterQueue(PrinterItem printer)
     {
@@ -259,11 +275,11 @@ public sealed class DeviceHub : ObservableObject, IDisposable
         }
         catch (OperationCanceledException ex)
         {
-            Report("Cancelled", ex.Message);
+            Report("Nothing was changed", ex.Message);
         }
         catch (Exception ex)
         {
-            Report("Something went wrong", ex.Message);
+            Report("That didn't work", ex.Message);
         }
         finally
         {

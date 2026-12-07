@@ -15,18 +15,21 @@ public sealed class PinDialog : Window
         ResizeMode = ResizeMode.NoResize;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ShowInTaskbar = false;
-        FontFamily = new System.Windows.Media.FontFamily("Segoe UI");
-        FontSize = 13;
+        Style = (Style)FindResource("AppWindow");
 
-        var panel = new StackPanel { Margin = new Thickness(20), Width = 280 };
+        var panel = new StackPanel { Margin = new Thickness(20), Width = 340 };
         panel.Children.Add(new TextBlock
         {
-            Text = "Enter the PIN for this device. It's often 0000 or 1234, or shown in the device's manual.",
+            Text = "Type the PIN (a short number) for this device. It's often 0000 or 1234, or it's written in the device's instructions.",
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 0, 0, 10),
         });
 
-        _pinBox = new TextBox { Padding = new Thickness(4) };
+        _pinBox = new TextBox { Padding = new Thickness(6), FontSize = 18 };
+        _pinBox.SetResourceReference(BackgroundProperty, "CardBrush");
+        _pinBox.SetResourceReference(ForegroundProperty, "TextBrush");
+        _pinBox.SetResourceReference(BorderBrushProperty, "ButtonBorderBrush");
+        _pinBox.SetResourceReference(TextBox.CaretBrushProperty, "TextBrush");
         panel.Children.Add(_pinBox);
 
         var buttons = new StackPanel

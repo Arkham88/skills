@@ -48,13 +48,14 @@ public sealed class BluetoothDeviceItem : DeviceItemBase
         set { if (Set(ref _isDisabled, value)) RaiseStatus(); }
     }
 
-    public string StatusText =>
-        IsDisabled ? "Turned off"
-        : IsConnected ? "Connected"
-        : "Paired, not connected";
+    // Kept deliberately simple: whether the device is merely out of range or was switched off
+    // by DeviceDock, the fix is the same ("Connect"), so both just say "Not connected".
+    public string StatusText => IsConnected ? "Connected" : "Not connected";
 
     /// <summary>Label for the one-click button.</summary>
-    public string ActionText => IsConnected ? "Disconnect" : "Connect";
+    public string ActionText => IsBusy ? "Please wait…" : IsConnected ? "Disconnect" : "Connect";
+
+    protected override void OnBusyChanged() => Raise(nameof(ActionText));
 
     private void RaiseStatus()
     {

@@ -19,6 +19,8 @@ public partial class App : Application
     private TrayIcon? _tray;
     private MainWindow? _mainWindow;
     private DispatcherTimer? _refreshTimer;
+    private AppSettings _settings = null!;
+    private ThemeService? _theme;
 
     public DeviceHub Hub { get; private set; } = null!;
 
@@ -51,8 +53,12 @@ public partial class App : Application
             args.Handled = true;
         };
 
-        Hub = new DeviceHub(Dispatcher);
-        _tray = new TrayIcon(this, Hub);
+        _settings = AppSettings.Load();
+        _theme = new ThemeService(this, _settings);
+        _theme.Apply();
+
+        Hub = new DeviceHub(Dispatcher) { BeforePermissionPrompt = ExplainPermissionPrompt };
+        _tray = new TrayIcon(this, Hub, _theme);
         Hub.Notification += (title, message) =>
         {
             // The window shows results in its status bar; when it's hidden, use a tray notification.
@@ -68,6 +74,24 @@ public partial class App : Application
         _refreshTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(20) };
         _refreshTimer.Tick += async (_, _) => await Hub.RefreshAsync(keepStatusMessage: true);
         _refreshTimer.Start();
+    }
+
+    /// <summary>
+    /// The first time, explain the Windows "allow changes?" prompt in plain words, so it isn't alarming.
+    /// </summary>
+    private bool ExplainPermissionPrompt()
+    {
+        if (_settings.HasSeenPermissionNote) return true;
+
+        var answer = MessageBox.Show(
+            "Windows will now ask:\n\n\"Do you want to allow this app to make changes to your device?\"\n\n" +
+            "This is normal. Click Yes so DeviceDock can connect or disconnect your Bluetooth device. " +
+            "Windows asks every time, to keep your PC safe.\n\nYou'll only see this explanation once.",
+            "Windows will ask for permission", MessageBoxButton.OKCancel, MessageBoxImage.Information, MessageBoxResult.OK);
+
+        _settings.HasSeenPermissionNote = true;
+        _settings.Save();
+        return answer == MessageBoxResult.OK;
     }
 
     public void ShowMainWindow()
@@ -109,6 +133,7 @@ public partial class App : Application
         IsExiting = true;
         _refreshTimer?.Stop();
         _tray?.Dispose();
+        _theme?.Dispose();
         Hub.Dispose();
         Shutdown();
     }
