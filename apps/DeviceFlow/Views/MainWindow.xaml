@@ -222,10 +222,13 @@
         <Border DockPanel.Dock="Bottom" Background="{DynamicResource StatusBarBrush}"
                 BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,1,0,0" Padding="20,12">
             <DockPanel>
-                <CheckBox x:Name="StartupCheckBox" DockPanel.Dock="Right" Content="Start with Windows"
-                          VerticalAlignment="Center" VerticalContentAlignment="Center" Margin="16,0,0,0"
-                          Click="StartupCheckBox_Click"
-                          ToolTip="Open DeviceFlow automatically, next to the clock, when you turn on the PC" />
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="16,0,0,0" VerticalAlignment="Center"
+                            ToolTip="Open DeviceFlow automatically, next to the clock, when you turn on the PC">
+                    <TextBlock Text="Start with Windows" VerticalAlignment="Center" Margin="0,0,12,0"
+                               Foreground="{DynamicResource TextBrush}" />
+                    <CheckBox x:Name="StartupCheckBox" Style="{StaticResource ToggleSwitch}"
+                              VerticalAlignment="Center" Click="StartupCheckBox_Click" />
+                </StackPanel>
                 <TextBlock Text="{Binding StatusMessage}" Foreground="{DynamicResource SubtleTextBrush}"
                            TextWrapping="Wrap" VerticalAlignment="Center" />
             </DockPanel>
@@ -248,6 +251,23 @@
                         <TextBlock Text="Your Bluetooth devices and printers, one click away."
                                    Style="{StaticResource SubtleText}" />
                     </StackPanel>
+                </DockPanel>
+
+                <!-- Appearance: light, dark, or follow Windows -->
+                <DockPanel Margin="0,0,0,24">
+                    <TextBlock Text="Appearance" VerticalAlignment="Center" Margin="0,0,14,0"
+                               Style="{StaticResource SubtleText}" />
+                    <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardBorderBrush}"
+                            BorderThickness="1" CornerRadius="12" Padding="4" HorizontalAlignment="Left">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton x:Name="MatchWindowsRadio" GroupName="Appearance" Tag="MatchWindows" Content="Match Windows"
+                                         Style="{StaticResource SegmentButton}" Click="Appearance_Click" />
+                            <RadioButton x:Name="LightRadio" GroupName="Appearance" Tag="Light" Content="Light"
+                                         Style="{StaticResource SegmentButton}" Click="Appearance_Click" />
+                            <RadioButton x:Name="DarkRadio" GroupName="Appearance" Tag="Dark" Content="Dark"
+                                         Style="{StaticResource SegmentButton}" Click="Appearance_Click" />
+                        </StackPanel>
+                    </Border>
                 </DockPanel>
 
                 <!-- Bluetooth on/off -->

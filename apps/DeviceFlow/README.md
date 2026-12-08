@@ -127,3 +127,16 @@ Views/                   Main window, Add-device window, PIN dialog, styles
 Views/Themes/            Light.xaml and Dark.xaml colour sets
 Assets/                  App and tray icons (.ico); Assets/Source has the SVG originals (the "-small" drawings, with bolder lines, are used for 16-24 px)
 ```
+
+## Installing
+
+Download `DeviceFlow-Setup-0.1.0.exe` from the latest build (GitHub Actions, "DeviceFlow build") and run it.
+It installs to Program Files, adds Start menu entries, and offers an optional desktop shortcut. Uninstall
+it from Windows Settings > Apps. Uninstalling also removes "Start with Windows" if it was on.
+
+The portable `DeviceFlow.exe` from the same build still works without installing.
+
+## Light and dark
+
+The main window has an **Appearance** switch with three choices: **Match Windows** (the default),
+**Light** and **Dark**. The tray icon's Appearance menu offers the same choices, and both stay in step.

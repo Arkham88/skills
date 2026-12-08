@@ -26,6 +26,9 @@ public partial class App : Application
 
     public DeviceHub Hub { get; private set; } = null!;
 
+    /// <summary>Light / dark / match Windows. Used by the main window and the tray menu.</summary>
+    public ThemeService? Theme => _theme;
+
     /// <summary>True while the app is shutting down, so closing the window really closes it.</summary>
     public bool IsExiting { get; private set; }
 

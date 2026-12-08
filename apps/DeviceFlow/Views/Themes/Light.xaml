@@ -8,6 +8,8 @@
     <SolidColorBrush x:Key="AccentSoftBrush" Color="#E5EFF9" />
     <SolidColorBrush x:Key="WindowBrush" Color="#F3F3F3" />
     <SolidColorBrush x:Key="CardBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="ScrollThumbBrush" Color="#4D000000" />
+    <SolidColorBrush x:Key="ScrollThumbHoverBrush" Color="#8C000000" />
     <SolidColorBrush x:Key="CardBorderBrush" Color="#E5E5E5" />
     <SolidColorBrush x:Key="TextBrush" Color="#1B1B1B" />
     <SolidColorBrush x:Key="SubtleTextBrush" Color="#5F5F5F" />

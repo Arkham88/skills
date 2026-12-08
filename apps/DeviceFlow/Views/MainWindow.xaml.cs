@@ -34,6 +34,9 @@ public partial class MainWindow : Window
         _hub = hub;
         DataContext = hub;
         RefreshStartupCheckBox();
+        RefreshAppearance();
+        if (CurrentApp.Theme is { } theme)
+            theme.ThemeChanged += (_, _) => Dispatcher.Invoke(RefreshAppearance);
 
         _myDevices = CreateGroupedView(_hub.AllDevices);
         MyDevicesList.ItemsSource = _myDevices;
@@ -112,6 +115,20 @@ public partial class MainWindow : Window
     }
 
     private void StartupCheckBox_Click(object sender, RoutedEventArgs e) => CurrentApp.ToggleStartWithWindows();
+
+    /// <summary>Shows which appearance is picked (also called when the tray menu changes it).</summary>
+    public void RefreshAppearance()
+    {
+        var choice = CurrentApp.Theme?.Choice ?? ThemeChoice.MatchWindows;
+        foreach (var radio in new[] { MatchWindowsRadio, LightRadio, DarkRadio })
+            radio.IsChecked = (string)radio.Tag == choice.ToString();
+    }
+
+    private void Appearance_Click(object sender, RoutedEventArgs e)
+    {
+        var tag = (string)((RadioButton)sender).Tag;
+        CurrentApp.Theme?.SetChoice(Enum.Parse<ThemeChoice>(tag));
+    }
 
     // ---------- Renaming ----------
 

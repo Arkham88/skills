@@ -16,6 +16,8 @@
     <SolidColorBrush x:Key="ButtonPressedBrush" Color="#323232" />
     <SolidColorBrush x:Key="ButtonBorderBrush" Color="#4A4A4A" />
     <SolidColorBrush x:Key="StatusBarBrush" Color="#1C1C1C" />
+    <SolidColorBrush x:Key="ScrollThumbBrush" Color="#4DFFFFFF" />
+    <SolidColorBrush x:Key="ScrollThumbHoverBrush" Color="#8CFFFFFF" />
     <SolidColorBrush x:Key="SwitchBorderBrush" Color="#9E9E9E" />
     <SolidColorBrush x:Key="SwitchThumbBrush" Color="#CFCFCF" />
     <SolidColorBrush x:Key="ConnectedBrush" Color="#6CCB5F" />
