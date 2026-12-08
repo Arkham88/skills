@@ -3,5 +3,6 @@
 <linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
 <rect x="8" y="8" width="240" height="240" rx="60" fill="url(#g)"/>
 <rect x="8" y="8" width="240" height="240" rx="60" fill="url(#s)"/>
-<path d="M78 178 C 78 118, 178 138, 178 78" fill="none" stroke="#fff" stroke-width="24" stroke-linecap="round"/>
-<circle cx="78" cy="178" r="30" fill="#fff"/><circle cx="178" cy="78" r="30" fill="#fff"/></svg>
+<path d="M128 128 C 96 74, 52 84, 52 128 C 52 172, 96 182, 128 128 C 160 74, 204 84, 204 128 C 204 172, 160 182, 128 128 Z"
+ fill="none" stroke="#fff" stroke-width="22" stroke-linejoin="round"/>
+<circle cx="128" cy="128" r="22" fill="#fff"/></svg>

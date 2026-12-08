@@ -17,7 +17,7 @@ the first time Windows asks for permission. Light and dark mode follow your Wind
 - Choose **Appearance**: Match Windows (default), Light or Dark.
 - Turn "Start with Windows" on or off.
 
-Left-click the icon to open the main window. The icon (two devices joined by a flowing line) is blue when Bluetooth is on and grey when it's off.
+Left-click the icon to open the main window. The icon (a flowing loop) is blue when Bluetooth is on and grey when it's off.
 Hover over it to see how many devices are connected and which printer is the default.
 
 **In the main window:**
@@ -121,5 +121,5 @@ Services/SettingsService.cs    Preferences in %AppData%\DeviceFlow\settings.json
 Tray/                    Tray icon and its menu
 Views/                   Main window, Add-device window, PIN dialog, styles
 Views/Themes/            Light.xaml and Dark.xaml colour sets
-Assets/                  App and tray icons (.ico); Assets/Source has the SVG originals
+Assets/                  App and tray icons (.ico); Assets/Source has the SVG originals (the "-small" drawings, with bolder lines, are used for 16-24 px)
 ```
