@@ -131,7 +131,7 @@ final class AppModel {
         if let device = item.bluetooth {
             let name = item.displayName
             await perform(item, success: "\(name) was removed from this Mac.") {
-                BluetoothService.remove(device) ? nil : "Couldn't remove \(name)."
+                BluetoothService.remove(device) ? nil : "macOS can't remove \(name) from DeviceFlow. Open Bluetooth settings and remove it there."
             }
         } else {
             let name = item.originalName

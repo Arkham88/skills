@@ -21,7 +21,7 @@ final class BluetoothService: NSObject, IOBluetoothDeviceInquiryDelegate, IOBlue
     private var pairingCompletion: ((String?) -> Void)?
 
     static var isPowerOn: Bool {
-        IOBluetoothPreferenceGetControllerPowerState() != 0
+        (IOBluetoothHostController.default()?.powerState ?? 0) != 0
     }
 
     /// The device's id: "bt:" plus its address, the same format the Windows version uses.
@@ -67,8 +67,10 @@ final class BluetoothService: NSObject, IOBluetoothDeviceInquiryDelegate, IOBlue
     }
 
     /// Removes the pairing, so the device has to be added again to be used.
+    /// macOS has no public API for removing a pairing, so this returns false and the
+    /// caller tells the user to remove the device in Bluetooth settings.
     static func remove(_ device: IOBluetoothDevice) -> Bool {
-        device.remove() == 0
+        false
     }
 
     // MARK: - Finding nearby devices
@@ -151,7 +153,7 @@ final class BluetoothService: NSObject, IOBluetoothDeviceInquiryDelegate, IOBlue
         finishPairing("This device asks for a PIN. Add it once in Bluetooth settings, then it will show up under My Devices.")
     }
 
-    func devicePairingFinished(_ sender: IOBluetoothDevicePair!, error: IOReturn) {
+    func devicePairingFinished(_ sender: Any!, error: IOReturn) {
         finishPairing(error == 0 ? nil : "Couldn't add the device. Make sure it's turned on and in pairing mode.")
     }
 }
