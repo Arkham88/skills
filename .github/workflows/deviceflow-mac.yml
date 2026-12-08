@@ -1,0 +1,31 @@
+name: DeviceFlow for Mac
+
+on:
+  push:
+    paths:
+      - "apps/DeviceFlowMac/**"
+      - ".github/workflows/deviceflow-mac.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: apps/DeviceFlowMac
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          xcrun --show-sdk-version
+          swift --version
+
+      - name: Build universal app bundle
+        run: ./scripts/make-app.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DeviceFlow-macOS
+          path: apps/DeviceFlowMac/build/DeviceFlow-macOS.zip
