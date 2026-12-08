@@ -1,0 +1,47 @@
+<Window x:Class="DeviceFlow.Views.DeviceNameWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Now connected"
+        Width="460" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Style="{StaticResource AppWindow}">
+
+    <StackPanel Margin="32,28,32,28">
+
+        <!-- Success header: only when a device was just added -->
+        <StackPanel x:Name="SuccessHeader" HorizontalAlignment="Center" Margin="0,0,0,24">
+            <Grid Width="96" Height="96" HorizontalAlignment="Center">
+                <Ellipse Fill="#13A10E" />
+                <Path Data="M 26,50 L 42,66 L 72,34" Stroke="White" StrokeThickness="9"
+                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+            </Grid>
+            <TextBlock Text="Now connected" FontSize="26" FontWeight="SemiBold"
+                       HorizontalAlignment="Center" Margin="0,18,0,0" />
+            <TextBlock x:Name="DeviceNameText" FontSize="20" HorizontalAlignment="Center"
+                       TextAlignment="Center" TextWrapping="Wrap" Margin="0,4,0,0" />
+        </StackPanel>
+
+        <!-- Naming -->
+        <TextBlock x:Name="QuestionText" Text="Would you like to give it a name you'll remember?"
+                   FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <TextBlock Text="For example: &quot;Grandma's headphones&quot; or &quot;Kitchen printer&quot;."
+                   Style="{StaticResource SubtleText}" Margin="0,4,0,12" />
+
+        <TextBox x:Name="NameBox" FontSize="18" Padding="8,6" MaxLength="40"
+                 Background="{DynamicResource CardBrush}" Foreground="{DynamicResource TextBrush}"
+                 BorderBrush="{DynamicResource ButtonBorderBrush}" CaretBrush="{DynamicResource TextBrush}"
+                 AutomationProperties.Name="Device name" />
+
+        <TextBlock x:Name="OriginalNameText" Style="{StaticResource SubtleText}" Margin="0,6,0,0" FontSize="13" />
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,24,0,0">
+            <Button x:Name="SkipButton" Content="Skip" Style="{StaticResource ActionButton}" IsCancel="True"
+                    MinWidth="110" Click="Skip_Click" />
+            <Button Content="Save name" Style="{StaticResource AccentButton}" IsDefault="True"
+                    MinWidth="130" Margin="10,0,0,0" Click="Save_Click" />
+        </StackPanel>
+
+        <TextBlock x:Name="LaterText" Text="You can rename it any time by clicking its name in DeviceFlow."
+                   Style="{StaticResource SubtleText}" FontSize="13" HorizontalAlignment="Right" Margin="0,12,0,0" />
+    </StackPanel>
+</Window>

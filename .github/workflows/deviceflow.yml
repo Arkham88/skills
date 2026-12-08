@@ -1,0 +1,38 @@
+name: DeviceFlow build
+
+on:
+  push:
+    paths:
+      - "apps/DeviceFlow/**"
+      - ".github/workflows/deviceflow.yml"
+  pull_request:
+    paths:
+      - "apps/DeviceFlow/**"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: apps/DeviceFlow
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Build
+        run: dotnet build -c Release
+
+      - name: Publish single-file exe
+        run: >
+          dotnet publish -c Release -r win-x64 --self-contained true
+          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true -o publish
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DeviceFlow-win-x64
+          path: apps/DeviceFlow/publish/DeviceFlow.exe
