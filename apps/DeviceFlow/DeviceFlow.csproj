@@ -13,10 +13,18 @@
     <RootNamespace>DeviceFlow</RootNamespace>
     <AssemblyName>DeviceFlow</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Icon for DeviceFlow.exe, the taskbar and every window's title bar. -->
+    <ApplicationIcon>Assets\DeviceFlow.ico</ApplicationIcon>
     <Version>0.1.0</Version>
     <Product>DeviceFlow</Product>
     <Description>One-click control of Bluetooth devices and printers from the Windows system tray.</Description>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Tray icons: normal, and grey for when Bluetooth is off. Sources are in Assets/Source. -->
+    <Resource Include="Assets\DeviceFlow.ico" />
+    <Resource Include="Assets\DeviceFlow-off.ico" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="System.Management" Version="8.0.0" />

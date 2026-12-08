@@ -18,8 +18,8 @@ internal sealed class TrayIcon : IDisposable
     private readonly ThemeService _theme;
     private readonly NotifyIcon _notifyIcon;
     private readonly ContextMenuStrip _menu = new();
-    private readonly Icon _onIcon = IconFactory.Create(active: true);
-    private readonly Icon _offIcon = IconFactory.Create(active: false);
+    private readonly Icon _onIcon = LoadIcon("DeviceFlow.ico");
+    private readonly Icon _offIcon = LoadIcon("DeviceFlow-off.ico");
     private readonly Font _font = new("Segoe UI", 11f);
     private readonly Font _boldFont = new("Segoe UI", 11f, FontStyle.Bold);
 
@@ -60,6 +60,14 @@ internal sealed class TrayIcon : IDisposable
 
         _hub.StateChanged += (_, _) => UpdateIcon();
         UpdateIcon();
+    }
+
+    /// <summary>Loads a tray icon from the app's resources, at the size Windows uses for the tray.</summary>
+    private static Icon LoadIcon(string file)
+    {
+        var resource = System.Windows.Application.GetResourceStream(new Uri($"pack://application:,,,/Assets/{file}"));
+        using var stream = resource.Stream;
+        return new Icon(stream, SystemInformation.SmallIconSize);
     }
 
     public void ShowNotification(string title, string message)

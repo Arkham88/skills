@@ -9,11 +9,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
-using System.Windows.Interop;
-using System.Windows.Media.Imaging;
 using DeviceFlow.Models;
 using DeviceFlow.Services;
-using DeviceFlow.Tray;
 using Windows.Devices.Enumeration;
 
 namespace DeviceFlow.Views;
@@ -36,7 +33,6 @@ public partial class MainWindow : Window
         InitializeComponent();
         _hub = hub;
         DataContext = hub;
-        SetWindowIcon();
         RefreshStartupCheckBox();
 
         _myDevices = CreateGroupedView(_hub.AllDevices);
@@ -62,13 +58,6 @@ public partial class MainWindow : Window
     }
 
     private static App CurrentApp => (App)Application.Current;
-
-    private void SetWindowIcon()
-    {
-        // Not disposed: the window keeps using the icon handle.
-        var icon = IconFactory.Create(active: true, size: 64);
-        Icon = Imaging.CreateBitmapSourceFromHIcon(icon.Handle, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
-    }
 
     public void RefreshStartupCheckBox() => StartupCheckBox.IsChecked = StartupService.IsEnabled;
 
