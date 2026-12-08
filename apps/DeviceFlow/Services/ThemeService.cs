@@ -13,7 +13,9 @@ namespace DeviceFlow.Services;
 public sealed class ThemeService : IDisposable
 {
     private const string PersonalizeKey = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
-    private const int DwmUseImmersiveDarkMode = 20;
+    // Windows 10 2004 and later use attribute 20; Windows 10 1809 to 1903 used 19.
+    private const int DwmUseImmersiveDarkModeNew = 20;
+    private const int DwmUseImmersiveDarkModeOld = 19;
 
     private readonly Application _app;
     private readonly AppSettings _settings;
@@ -88,13 +90,15 @@ public sealed class ThemeService : IDisposable
             _app.Dispatcher.BeginInvoke(Apply);
     }
 
-    /// <summary>Makes the window's title bar dark or light (Windows 10 20H1 and later).</summary>
+    /// <summary>Makes the window's title bar dark or light (Windows 10 1809 and later; older builds ignore it).</summary>
     private void ApplyTitleBar(Window window)
     {
         var handle = new WindowInteropHelper(window).Handle;
         if (handle == IntPtr.Zero) return;
         int value = IsDark ? 1 : 0;
-        DwmSetWindowAttribute(handle, DwmUseImmersiveDarkMode, ref value, sizeof(int));
+        // On older builds the newer attribute is refused; then try the one they understand.
+        if (DwmSetWindowAttribute(handle, DwmUseImmersiveDarkModeNew, ref value, sizeof(int)) != 0)
+            DwmSetWindowAttribute(handle, DwmUseImmersiveDarkModeOld, ref value, sizeof(int));
     }
 
     [DllImport("dwmapi.dll")]

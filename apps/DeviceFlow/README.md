@@ -58,9 +58,13 @@ nicknames) and its "Start with Windows" entry, so nothing needs setting up again
 
 ## Requirements
 
-- Windows 10 version 2004 or later, or Windows 11. **Windows only**: it doesn't run on macOS or Linux.
+- **Windows 11** (all versions) or **Windows 10 version 1809 or later** (October 2018 update, build 17763 or newer).
+  **Windows only**: it doesn't run on macOS or Linux.
+- **Windows 7, 8 and 8.1 aren't supported.** Their Bluetooth and printer features are missing or too old
+  for DeviceFlow's code, and Microsoft no longer supports them.
 - To build: the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0).
-  The published single-file `.exe` needs nothing installed.
+  The published single-file `.exe` needs nothing installed, not even the .NET runtime.
+  Dark title bars need Windows 10 1809 or later; on older builds the windows just keep the light title bar.
 
 ## Build and run
 
